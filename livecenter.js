@@ -117,7 +117,7 @@
       root.addEventListener('touchend', e => {
         if (!swipe || session || !canEdit()) { swipe = null; return; }
         const dx = e.changedTouches[0].clientX - swipe.x, dy = e.changedTouches[0].clientY - swipe.y;
-        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { stepCar(swipe.ctrl, dx < 0 ? 1 : -1); swipe.done = performance.now(); }
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { stepCar(swipe.ctrl, dx < 0 ? 1 : -1); sayPickedCar(swipe.ctrl); swipe.done = performance.now(); }
         lastSwipe = swipe.done || 0; swipe = null;
       }, { passive: true });
       root.addEventListener('change', onChange);
@@ -515,6 +515,12 @@
       if (session && menuCtrl !== ctrl) return;
       refreshTune();
     });
+  }
+
+  /** Vorbereitung: gewähltes Auto ansagen (Tristan 28.11.), nur bei eingeschaltetem Ton */
+  function sayPickedCar (ctrl) {
+    const id = cfg.assign[ctrl]?.carId;
+    if (voiceOn && id != null) window.Voice?.sayCar?.(id)?.catch?.(() => {});
   }
 
   /** Paarungen (Fahrer + Auto) auf die Regler verteilen, nach Wunschregler der Fahrer */
@@ -1534,14 +1540,14 @@
       case 'close': close(); break;
       case 'mode': cfg.mode = b.dataset.mode; saveCfg(); renderSetup(); break;
       case 'clear': delete cfg.assign[ctrl]; saveCfg(); renderSetup(); break;
-      case 'carStep': stepCar(ctrl, +b.dataset.dir); break;
+      case 'carStep': stepCar(ctrl, +b.dataset.dir); sayPickedCar(ctrl); break;
       case 'carPick': if (performance.now() - lastSwipe > 400) { carPick = ctrl; renderSetup(); } break;
       case 'carPickClose': case 'pickClose': carPick = null; drvPick = null; renderSetup(); break;
       case 'recOpen': recView = true; carPick = null; drvPick = null; renderSetup(); break;
       case 'recClose': recView = false; renderSetup(); break;
       case 'drvPick': drvPick = ctrl; carPick = null; renderSetup(); break;
       case 'drvSet': drvPick = null; assignSlot(ctrl, 'driverId', b.dataset.driver === '' ? null : (isNaN(+b.dataset.driver) ? b.dataset.driver : +b.dataset.driver)); break;
-      case 'carSet': carPick = null; assignSlot(ctrl, 'carId', b.dataset.car === '' ? null : (isNaN(+b.dataset.car) ? b.dataset.car : +b.dataset.car)); break;
+      case 'carSet': carPick = null; assignSlot(ctrl, 'carId', b.dataset.car === '' ? null : (isNaN(+b.dataset.car) ? b.dataset.car : +b.dataset.car)); sayPickedCar(ctrl); break;
       case 'autoSetup': openAutoSetup(undefined, b.dataset.method || null); break;
       case 'rotateCars': rotateCars(); break;
       case 'next': nextRace(b.dataset.how); break;
