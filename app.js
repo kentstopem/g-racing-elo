@@ -336,6 +336,14 @@ function buildView() {
     });
     appData.drivers = withStats('drivers');
     appData.cars    = withStats('cars');
+    // Immer aktuelle Saison – unabhängig von der Saison-Auswahl. Fürs Auslosen (Gewicht nach Rennen der
+    // laufenden Saison) und die Paarung nach G!RP (Tristan 28.11.): neue Saison = alle wieder gleich.
+    const nowStats = (kind) => rawState[kind].map(x => {
+        const v = pick(currentId, kind, x.id);
+        return { ...x, elo: v?.elo ?? 1000, races: v?.races ?? 0, wins: v?.wins ?? 0, totalRounds: v?.totalRounds ?? 0 };
+    });
+    appData.nowDrivers = nowStats('drivers');
+    appData.nowCars    = nowStats('cars');
     appData.races   = S.isAll() ? rawState.races : rawState.races.filter(r => S.seasonOfRace(r) === S.selectedSeason().id);
     renderSeasonSelect();
 }

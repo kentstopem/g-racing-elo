@@ -86,7 +86,9 @@
   }
 
   function buildSegments(ids){
-      const cars=ids.map(id=>window.appData.cars.find(c=>c.id===id));
+      // Gewicht nach Rennen der laufenden Saison (Tristan 28.11.)
+      const pool=window.appData.nowCars||window.appData.cars;
+      const cars=ids.map(id=>pool.find(c=>c.id===id));
       const maxR=Math.max(...cars.map(c=>c.races));
       return cars.map(c=>({id:c.id, weight:(maxR - c.races)+1}));
   }

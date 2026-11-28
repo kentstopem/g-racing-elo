@@ -573,14 +573,16 @@
     step1.classList.remove('hidden');
   });
 
+  // Paarung immer nach den Werten der laufenden Saison, egal welche Saison gerade angezeigt wird
+  const nowList=kind=>(kind==='cars'?window.appData.nowCars:window.appData.nowDrivers)||window.appData[kind];
   function strengthKeyDriver(d){
-    const rank=window.appData.drivers.filter(x=>x.races>=MIN_RACES_FOR_RANK&&window.Elo.isActive(x)).sort((a,b)=>b.elo-a.elo).findIndex(x=>x.id===d.id);
+    const rank=nowList('drivers').filter(x=>x.races>=MIN_RACES_FOR_RANK&&window.Elo.isActive(x)).sort((a,b)=>b.elo-a.elo).findIndex(x=>x.id===d.id);
     const rankVal=rank===-1?Number.POSITIVE_INFINITY:rank;
     return [rankVal, -d.races, -d.elo, d.name];
   }
   // Matching: Fahrzeuge werden ab dem ersten Rennen nach ihren G!RP-Punkten eingestuft.
   function strengthKeyCar(c){
-    const rank=window.appData.cars.filter(x=>window.Elo.isActive(x)).sort((a,b)=>b.elo-a.elo).findIndex(x=>x.id===c.id);
+    const rank=nowList('cars').filter(x=>window.Elo.isActive(x)).sort((a,b)=>b.elo-a.elo).findIndex(x=>x.id===c.id);
     const rankVal=rank===-1?Number.POSITIVE_INFINITY:rank;
     return [ -rankVal, c.races, c.elo, c.name]; // sort ascending later => weakest first
   }
@@ -588,8 +590,8 @@
   finishBtn?.addEventListener('click',()=>{
     if(selectedCars.length!==selectedDrivers.length){showToast('Anzahl Fahrer/Fahrzeuge ungleich');return;}
     // Build pairing
-    const drvs=selectedDrivers.map(id=>window.appData.drivers.find(d=>d.id===id));
-    const cars=selectedCars.map(id=>window.appData.cars.find(c=>c.id===id));
+    const drvs=selectedDrivers.map(id=>nowList('drivers').find(d=>d.id===id));
+    const cars=selectedCars.map(id=>nowList('cars').find(c=>c.id===id));
     function cmpArrays(arr1,arr2){
       for(let i=0;i<Math.min(arr1.length,arr2.length);i++){
         if(arr1[i]<arr2[i]) return -1;

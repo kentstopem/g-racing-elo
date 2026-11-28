@@ -25,7 +25,7 @@
       const w=(maxR - car.races)+1; // höheres w = weniger Rennen
       const minW=1;
       const maxW=(maxR - minR)+1;
-      const minH=50, maxH=100;
+      const minH=45, maxH=135; // höchstens dreimal so hoch (Tristan 28.11.)
       if(maxW===minW) return (minH+maxH)/2;
       return minH + (w - minW)/(maxW - minW)*(maxH - minH);
     }
@@ -197,7 +197,9 @@
     // recreate selection line
     const sel=document.createElement('div'); sel.id='slotSelectLine'; reelsDiv.appendChild(sel);
     callback=cb; selectedIds=new Array(count); runningReels=[];
-    const cars=ids.map(id=>window.appData.cars.find(c=>c.id===id));
+    // Walzengröße nach Rennen der laufenden Saison (Tristan 28.11.)
+    const pool=window.appData.nowCars||window.appData.cars;
+    const cars=ids.map(id=>pool.find(c=>c.id===id));
     loadImages(ids).then(map=>{
        imgMap=map;
        // erst sichtbar machen, dann Walzen bauen – sonst sind alle Höhen 0
