@@ -946,7 +946,7 @@
   const fuelClass = s => s.fuelEmpty ? 'empty' : s.fuel <= session.settings.fuelCritPct ? 'low crit' : s.fuel <= session.settings.pitCallFuelPct ? 'low' : '';
 
   // ---------- Meldungen der Engine → Sprache + Laufschrift ----------
-  const PRIO = { lights: 9, go: 9, redFlag: 10, resume: 9, win: 8, pole: 8, trackRecord: 7, finishPlace: 7, falseStart: 7, lastLap: 6, fiveToGo: 6, halfway: 6, status: 6, carRecord: 6, personalRecord: 5, pitCall: 5, fuelCritical: 6, noSignal: 6, leadChange: 5, fastestLap: 4, penaltyServed: 4, refueled: 3, qualiDone: 3, pitIn: 2 };
+  const PRIO = { lights: 9, go: 9, redFlag: 10, resume: 9, win: 8, pole: 8, trackRecord: 7, finishPlace: 7, falseStart: 7, lastLap: 6, fiveToGo: 6, halfway: 6, status: 6, carRecord: 5, personalRecord: 6, pitCall: 5, fuelCritical: 6, noSignal: 6, leadChange: 5, fastestLap: 4, penaltyServed: 4, refueled: 3, qualiDone: 3, pitIn: 2 };
   // So lange darf nichts Unwichtigeres dazwischenreden (ms, sonst 2,2 s) – z. B. der Glückwunsch zum Sieg / zur Pole
   const HOLD = { win: 5500, pole: 5000, trackRecord: 4500 };   // mit Fahrzeugname etwas länger
   // Diese Ansagen werden nicht verworfen, sondern nachgeholt, wenn gerade Wichtigeres läuft
@@ -1003,7 +1003,8 @@
         if (d.status) { say(type, d.status === 'dq' ? 'dq' : 'dnf', d.driverId); note(d.ctrl, `${name}: ${d.status === 'dq' ? 'disqualifiziert' : 'ausgefallen'}`, 'warn'); }
         break;
       case 'carRecord':   // nur wenn das Fahrzeug schon eine Zeit hatte und es kein Streckenrekord ist (der wird eigens angesagt)
-        if (d.previous != null && !d.trackRecord) { say(type, 'car_record', d.driverId); note(d.ctrl, `${name}: Fahrzeugrekord ${fmt(d.ms)} s`, 'rec'); }
+        if (d.previous != null && !d.trackRecord) { if (!d.personalRecord) say(type, 'car_record', d.driverId);   // persönlicher Rekord in derselben Runde hat Vorrang (Tristan 28.11.)
+          note(d.ctrl, `${name}: Fahrzeugrekord ${fmt(d.ms)} s`, 'rec'); }
         break;
       case 'leadChange': say(type, 'lead_change', d.driverId); note(d.ctrl, `${name} übernimmt die Führung`); break;
       case 'finish': if (session.mode === 'race' && (d.position === 2 || d.position === 3)) say('finishPlace', `place_${d.position}`, d.driverId); break;

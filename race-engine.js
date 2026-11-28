@@ -300,7 +300,7 @@
       let kind = null;
       if (rec.track == null || ms < rec.track.ms) kind = 'trackRecord';
       else if (rec.personal == null || ms < rec.personal) kind = 'personalRecord';
-      if (rec.car == null || ms < rec.car) this.emit('carRecord', { ctrl: c.ctrl, driverId: c.driverId, carId: c.carId, ms, previous: rec.car ?? null, trackRecord: kind === 'trackRecord' });
+      if (rec.car == null || ms < rec.car) this.emit('carRecord', { ctrl: c.ctrl, driverId: c.driverId, carId: c.carId, ms, previous: rec.car ?? null, trackRecord: kind === 'trackRecord', personalRecord: kind === 'personalRecord' });
       const fastest = this.sessionBest == null || ms < this.sessionBest.ms;
       if (fastest) this.sessionBest = { ctrl: c.ctrl, driverId: c.driverId, carId: c.carId, ms };
       // Jede neue Paarungs-Bestzeit zählt ab sofort mit (auch für Fahrzeug-Rekorde nach einem Autowechsel)
