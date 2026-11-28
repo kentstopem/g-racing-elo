@@ -24,6 +24,7 @@
   let overlay = null;          // { kind: 'go' | 'resume', until }
   let simOpen = false;
   let carPick = null;
+  let showLocked = false;   // Fahrzeugwahl: Autos mit kritischem Schaden einblenden (Tristan 28.11.)
   let recView = false;         // Rekord-Übersicht in der Vorbereitung offen
   let drvPick = null;          // Vorbereitung: Regler, für den die Fahrerauswahl offen ist
   let lastSwipe = 0;           // nach einem Wisch kein „Klick“ aufs Autobild auswerten         // Vorbereitung: Regler, für den die Fahrzeugauswahl (Galerie) offen ist
@@ -271,20 +272,26 @@
   function carPickHtml (n, cAll) {
     const c = MD.controller(n), cur = cfg.assign[n]?.carId ?? null;
     const owner = id => MD.CONTROLLERS.find(o => o.n !== n && cfg.assign[o.n]?.carId === id);
+    const crit = x => isLocked(x) ? window.Damage.openCritical(x).map(d => window.Damage.entryLabel(d)).join(', ') : '';
+    const lockedCars = (appData().cars || []).filter(x => isActive(x) && isLocked(x) && allowedIn(x, cfg.mode) && !cAll.some(y => y.id === x.id))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const list = showLocked ? [...cAll, ...lockedCars] : cAll;
     const tile = x => {
-      const o = owner(x.id), img = carImg(x.id);
-      return `<button class="lc-pick-car ${x.id === cur ? 'on' : ''} ${o ? 'taken' : ''}" data-act="carSet" data-ctrl="${n}" data-car="${x.id}" ${o ? `style="${ctrlStyle(o.n)}"` : ''}>
+      const o = owner(x.id), img = carImg(x.id), k = crit(x);
+      return `<button class="lc-pick-car ${x.id === cur ? 'on' : ''} ${o ? 'taken' : ''} ${k ? 'locked' : ''}" data-act="carSet" data-ctrl="${n}" data-car="${x.id}" ${o ? `style="${ctrlStyle(o.n)}"` : ''}>
         <span class="lc-pick-img">${img ? `<img src="${img}" alt="">` : ''}</span>
         <span class="lc-pick-name">${esc(x.name)}</span>
+        ${k ? `<span class="lc-pick-crit" title="Offener kritischer Schaden">Kritisch: ${esc(k)}</span>` : ''}
         ${o ? `<span class="lc-pick-owner" title="Vergeben – tauscht die Plätze"><span>${esc(cfg.assign[o.n]?.driverId != null ? driverName(cfg.assign[o.n].driverId) : o.name)}</span> ⇄</span>` : ''}
       </button>`;
     };
     return `<div class="lc-pick-back" data-act="carPickClose"></div>
       <div class="lc-pick" style="${ctrlStyle(n)}" role="dialog" aria-label="Fahrzeug für Regler ${c.name}">
         <div class="lc-pick-head"><span class="lc-swatch"></span><b>Fahrzeug wählen${cfg.assign[n]?.driverId ? ` für ${esc(driverName(cfg.assign[n].driverId))}` : ''}</b>
+          ${lockedCars.length ? `<button class="lc-btn lc-ghost lc-crit-toggle ${showLocked ? 'on' : ''}" data-act="lockedToggle">${showLocked ? 'Kritische ausblenden' : `Kritische zeigen (${lockedCars.length})`}</button>` : ''}
           ${cur != null ? `<button class="lc-btn lc-ghost" data-act="carSet" data-ctrl="${n}" data-car="">Kein Fahrzeug</button>` : ''}
           <button class="lc-btn lc-ghost" data-act="carPickClose">Schließen</button></div>
-        <div class="lc-pick-grid">${cAll.map(tile).join('')}</div>
+        <div class="lc-pick-grid">${list.map(tile).join('')}</div>
       </div>`;
   }
 
@@ -351,7 +358,12 @@
     const lockedOut = [];
     for (const a of Object.values(cfg.assign)) {
       const car = a?.carId != null && (appData().cars || []).find(x => x.id === a.carId);
-      if (car && isLocked(car)) { lockedOut.push(car.name); a.carId = null; }
+      if (car && isLocked(car) && !(cfg.lockOk || []).includes(car.id)) { lockedOut.push(car.name); a.carId = null; }
+    }
+    // Freigabe „trotz Schaden“ gilt nur, solange das Auto zugewiesen und noch gesperrt ist
+    if (cfg.lockOk?.length) {
+      const inUse = new Set(Object.values(cfg.assign).map(a => a?.carId));
+      cfg.lockOk = cfg.lockOk.filter(id => inUse.has(id) && isLocked((appData().cars || []).find(x => x.id === id)));
     }
     if (lockedOut.length) { cfg.hint = `Gesperrt wegen Schaden: ${lockedOut.join(', ')} – bitte anderes Fahrzeug wählen.`; saveCfg(); }
     // „Nur Training“-Fahrzeuge raus, sobald Qualifying oder Rennen gewählt ist
@@ -1541,13 +1553,20 @@
       case 'mode': cfg.mode = b.dataset.mode; saveCfg(); renderSetup(); break;
       case 'clear': delete cfg.assign[ctrl]; saveCfg(); renderSetup(); break;
       case 'carStep': stepCar(ctrl, +b.dataset.dir); sayPickedCar(ctrl); break;
-      case 'carPick': if (performance.now() - lastSwipe > 400) { carPick = ctrl; renderSetup(); } break;
+      case 'carPick': if (performance.now() - lastSwipe > 400) { carPick = ctrl; showLocked = false; renderSetup(); } break;
+      case 'lockedToggle': showLocked = !showLocked; renderSetup(); break;
       case 'carPickClose': case 'pickClose': carPick = null; drvPick = null; renderSetup(); break;
       case 'recOpen': recView = true; carPick = null; drvPick = null; renderSetup(); break;
       case 'recClose': recView = false; renderSetup(); break;
       case 'drvPick': drvPick = ctrl; carPick = null; renderSetup(); break;
       case 'drvSet': drvPick = null; assignSlot(ctrl, 'driverId', b.dataset.driver === '' ? null : (isNaN(+b.dataset.driver) ? b.dataset.driver : +b.dataset.driver)); break;
-      case 'carSet': carPick = null; assignSlot(ctrl, 'carId', b.dataset.car === '' ? null : (isNaN(+b.dataset.car) ? b.dataset.car : +b.dataset.car)); sayPickedCar(ctrl); break;
+      case 'carSet': {
+        carPick = null;
+        const id = b.dataset.car === '' ? null : (isNaN(+b.dataset.car) ? b.dataset.car : +b.dataset.car);
+        const car = id != null && (appData().cars || []).find(x => x.id === id);
+        if (car && isLocked(car)) cfg.lockOk = [...new Set([...(cfg.lockOk || []), id])];   // bewusst trotz kritischem Schaden gewählt
+        assignSlot(ctrl, 'carId', id); sayPickedCar(ctrl); break;
+      }
       case 'autoSetup': openAutoSetup(undefined, b.dataset.method || null); break;
       case 'rotateCars': rotateCars(); break;
       case 'next': nextRace(b.dataset.how); break;

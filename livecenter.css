@@ -816,3 +816,9 @@ html.lc-open .modal { z-index: 6000; }
   .lc-start-why { order: -1; flex: 1 1 100%; text-align: left; font-size: 14px; margin-left: 0; }
   .lc-setup-foot > div:first-child { flex: 1 1 auto; min-width: 0; }
 }
+/* Fahrzeugwahl: Autos mit kritischem Schaden (nur von Hand wählbar) */
+.lc-pick-car.locked { border-color: #ff4d4d; border-style: dashed; }
+.lc-pick-car.locked .lc-pick-img img { opacity: .55; }
+.lc-pick-crit { position: absolute; top: 6px; right: 6px; max-width: calc(100% - 12px); padding: 2px 8px; border-radius: 6px; background: #ff4d4d; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc-pick-car.taken.locked .lc-pick-crit { top: auto; bottom: 34px; }
+.lc-crit-toggle.on { border-color: #ff4d4d; color: #ff4d4d; }
