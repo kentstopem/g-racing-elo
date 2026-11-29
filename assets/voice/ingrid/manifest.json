@@ -6,7 +6,7 @@
   },
   "1753130982041": {
    "name": "(47) Mercedes AMG GT3 „Mamba“",
-   "text": "Nummer 47"
+   "text": "Mamba"
   },
   "1753131003655": {
    "name": "(26) Chevrolet Corvette C7 GT3-R",
@@ -22,7 +22,7 @@
   },
   "1753220911326": {
    "name": "(07) BMW M4 DTM „Black Beast“",
-   "text": "Nummer 7"
+   "text": "Black Beast"
   },
   "1753223321330": {
    "name": "(46) BMW M4 GT3",
@@ -34,7 +34,7 @@
   },
   "1753223438513": {
    "name": "(04) Mercedes AMG C 63 DTM „The Brit“",
-   "text": "Nummer 4"
+   "text": "The Brit"
   },
   "1753223458313": {
    "name": "(02) Porsche 911 GT3 Cup (992)",
@@ -46,15 +46,15 @@
   },
   "1753223547834": {
    "name": "(08) BMW M3 DTM „Aral Ultimate“",
-   "text": "Nummer 8"
+   "text": "Aral"
   },
   "1753223633782": {
    "name": "(11) BMW M4 DTM „Schaeffler“",
-   "text": "Nummer 11"
+   "text": "Schaeffler"
   },
   "1753223678256": {
-   "name": "(17) Audi RS5 DTM „Teufel“",
-   "text": "Nummer 17"
+   "name": "(17) Audi A5 DTM „Teufel“",
+   "text": "Düvel"
   },
   "1753223720808": {
    "name": "(33) Audi RS5 DTM",
@@ -62,23 +62,23 @@
   },
   "1753224133334": {
    "name": "(93) Porsche 911 GT3 Cup (997) „Der Toaster“",
-   "text": "Nummer 93"
+   "text": "Toaster"
   },
   "1753972563759": {
    "name": "(44) Porsche 911 GT3 RS „Die Orange“",
-   "text": "Nummer 44"
+   "text": "Orange"
   },
   "1753973019636": {
    "name": "Rover Mini Cooper S",
-   "text": "Rover Mini Cooper S"
+   "text": "Mini"
   },
   "1755287337403": {
    "name": "(01) BMW M3 DTM „White Tiger“",
-   "text": "Nummer 1"
+   "text": "Wiet Teiger"
   },
   "1755287445049": {
    "name": "(16) Mercedes AMG GT3 „Sharknado“",
-   "text": "Nummer 16"
+   "text": "Shaak Nedo"
   },
   "1755287488828": {
    "name": "(20) Audi A5 DTM",
@@ -90,11 +90,11 @@
   },
   "1761563998268": {
    "name": "(09) Audi A4 DTM „TV Movie“",
-   "text": "Nummer 9"
+   "text": "TV Movie"
   },
   "1761564363455": {
    "name": "(10) Mercedes AMG C-Coupé DTM „Chrome Cox“",
-   "text": "Nummer 10"
+   "text": "Chrome Cox"
   }
  },
  "drivers": {
