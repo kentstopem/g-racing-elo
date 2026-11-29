@@ -24,6 +24,7 @@
   let overlay = null;          // { kind: 'go' | 'resume', until }
   let simOpen = false;
   let carPick = null;
+  let liveCarPick = null;      // Training/Quali: Fahrzeug-Galerie für diesen Regler (statt Dropdown, Tristan 29.11.)
   let showLocked = false;   // Fahrzeugwahl: Autos mit kritischem Schaden einblenden (Tristan 28.11.)
   let recView = false;         // Rekord-Übersicht in der Vorbereitung offen
   let drvPick = null;          // Vorbereitung: Regler, für den die Fahrerauswahl offen ist
@@ -1385,8 +1386,12 @@
       const tu = tuningOf(c.carId);
       const st = tuneState(c.ctrl);
       const slider = (k, label) => `<div class="lc-tune"><span>${label}</span>${stepperHtml(c.ctrl, k, label, tu[k])}</div>`;
+      const img = carImg(c.carId);
       const sel = `<div class="lc-menu-label">Fahrzeug</div>
-        <select class="lc-menu-sel" data-carswap="${c.ctrl}">${opts.map(x => `<option value="${x.id}" ${x.id === c.carId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
+        <button class="lc-menu-car" data-act="liveCarPick" data-ctrl="${c.ctrl}" ${opts.length > 1 ? '' : 'disabled'}>
+          <span class="lc-menu-car-img">${img ? `<img src="${img}" alt="">` : ''}</span>
+          <span class="lc-menu-car-name">${esc(carName(c.carId))}</span>
+          <span class="lc-menu-car-go">Wechseln</span></button>`;
       return `${sel}
         <div class="lc-menu-label">Tuning · wird ans Fahrzeug gespeichert${st ? ` · <span class="lc-tune-st ${st.cls}">${esc(st.txt)}</span>` : ''}</div>
         ${slider('speed', 'Gas')}${slider('brake', 'Bremse')}`;
@@ -1410,6 +1415,28 @@
         ${race && phase !== 'red' ? '<div class="lc-menu-label">Schaden melden: bei Roter Flagge.</div>' : `<div class="lc-menu-btns"><button class="lc-btn lc-dmg-btn" data-act="dmgOpen" data-ctrl="${c.ctrl}">${window.Helpers.icon('alert')}Schaden melden</button></div>`}
       </div>`;
     })() : '';
+
+    // Training/Quali: Fahrzeug wechseln über die Galerie wie in der Vorbereitung
+    if (liveCarPick != null && (race || phase === 'finished' || !canEdit() || !session.cars.get(liveCarPick))) liveCarPick = null;
+    const livePickHtml = liveCarPick == null ? '' : (() => {
+      const c = session.cars.get(liveCarPick);
+      const owner = id => [...session.cars.values()].find(x => x.ctrl !== c.ctrl && x.carId === id);
+      const list = cars([c.carId], session.mode);
+      const tile = x => {
+        const o = owner(x.id), img = carImg(x.id);
+        return `<button class="lc-pick-car ${x.id === c.carId ? 'on' : ''} ${o ? 'taken' : ''}" data-act="liveCarSet" data-ctrl="${c.ctrl}" data-car="${x.id}" ${o ? `style="${ctrlStyle(o.ctrl)}" disabled` : ''}>
+          <span class="lc-pick-img">${img ? `<img src="${img}" alt="">` : ''}</span>
+          <span class="lc-pick-name">${esc(x.name)}</span>
+          ${o ? `<span class="lc-pick-owner" title="Fährt gerade"><span>${esc(driverName(o.driverId))}</span></span>` : ''}
+        </button>`;
+      };
+      return `<div class="lc-pick-back" data-act="liveCarClose"></div>
+        <div class="lc-pick" style="${ctrlStyle(c.ctrl)}" role="dialog" aria-label="Fahrzeug wechseln">
+          <div class="lc-pick-head"><span class="lc-swatch"></span><b>Fahrzeug wechseln für ${esc(driverName(c.driverId))}</b>
+            <button class="lc-btn lc-ghost" data-act="liveCarClose">Schließen</button></div>
+          <div class="lc-pick-grid">${list.map(tile).join('')}</div>
+        </div>`;
+    })();
 
     // Training: Fahrer auf einem freien Regler dazunehmen
     const freeCtrls = MD.CONTROLLERS.map(x => x.n).filter(n => !session.cars.has(n));
@@ -1495,7 +1522,7 @@
     // Nur neu aufbauen, wenn sich Knöpfe/Overlays ändern – sonst gehen Fingertipps während des Neuzeichnens verloren
     const overlayOn = overlay && now < overlay.until ? overlay.kind : '';
     const menuCar = menuCtrl != null ? session.cars.get(menuCtrl) : null;
-    const key = [canEdit(), phase, session.leaderFinished, simOpen, menuCtrl, JSON.stringify(addPanel), dmgPanel ? `${dmgPanel.ctrl}${dmgPanel.type}${dmgPanel.step}${dmgPanel.carId}${dmgPanel.critical}` : '', menuCar?.carId, session.cars.size, menuCar ? `${menuCar.penaltyMs}${menuCar.status}` : '', voiceOn, overlayOn,
+    const key = [canEdit(), phase, session.leaderFinished, simOpen, menuCtrl, liveCarPick, JSON.stringify(addPanel), dmgPanel ? `${dmgPanel.ctrl}${dmgPanel.type}${dmgPanel.step}${dmgPanel.carId}${dmgPanel.critical}` : '', menuCar?.carId, session.cars.size, menuCar ? `${menuCar.penaltyMs}${menuCar.status}` : '', voiceOn, overlayOn,
       session.lights, session.lightsRunning, endArmed, restartArmed, noScoreArmed, cfg.broadcast, source.speed, st.length, session.restarts, redReason, JSON.stringify(redPen), cfg.raceLaps, (resultOrder || []).join(), [...recPick].join(), recState, girpDone, girpSaving, resTab,
       phase === 'red' ? st.map(s => s.ctrl + s.status + s.penaltySec + s.inPit + Math.round(s.pitStandMs / 100) + 'L' + s.laps).join() : ''].join('|');
     if (key === shellKey && root.querySelector('.lc-live')) {
@@ -1533,11 +1560,11 @@
         <div class="lc-head-row">${head}</div>
         <div class="lc-board">${rows}</div>
         ${canEdit() && session.mode === 'practice' && ['green', 'red'].includes(phase) ? `<div class="lc-addbar">
-          ${MD.CONTROLLERS.some(x => !session.cars.has(x.n)) ? '<button class="lc-btn" data-act="addOpen">+ Fahrer</button>' : ''}
-          <button class="lc-btn" data-act="toPrep">Beenden</button>
+          ${MD.CONTROLLERS.some(x => !session.cars.has(x.n)) ? '<button class="lc-btn lc-add-btn" data-act="addOpen">+ Fahrer</button>' : ''}
+          <button class="lc-btn lc-end-btn" data-act="toPrep">Training beenden</button>
         </div>` : ''}
         <footer class="lc-ticker">${tickHtml}</footer>
-        ${simHtml}${menuHtml}${addHtml}${dmgHtml}${lightsHtml}${redHtml}${resultHtml}${endHtml}
+        ${simHtml}${menuHtml}${addHtml}${dmgHtml}${livePickHtml}${lightsHtml}${redHtml}${resultHtml}${endHtml}
       </div>`;
     SCROLLERS.forEach((sel, i) => { const el = scrolled[i] && root.querySelector(sel); if (el) el.scrollTop = scrolled[i]; });
   }
@@ -1651,6 +1678,13 @@
         renderLive(); break;
       }
       case 'toPrep': session.finish(source.now()); renderLive(); break;   // Training beenden: Ergebnis mit Rekorden, von dort nur zurück zur Vorbereitung
+      case 'liveCarPick': liveCarPick = ctrl; renderLive(); break;
+      case 'liveCarClose': liveCarPick = null; renderLive(); break;
+      case 'liveCarSet': {
+        const id = isNaN(+b.dataset.car) ? b.dataset.car : +b.dataset.car;
+        if (session.cars.get(ctrl)?.carId !== id) swapCar(ctrl, id);
+        liveCarPick = null; menuCtrl = null; shellKey = ''; renderLive(); break;
+      }
       case 'addOpen': menuCtrl = null; addPanel = { ctrl: MD.CONTROLLERS.map(x => x.n).find(n => !session.cars.has(n)), driverId: null, carId: null }; renderLive(); break;
       case 'addClose': addPanel = null; renderLive(); break;
       case 'addCtrl': if (addPanel) addPanel.ctrl = ctrl; renderLive(); break;

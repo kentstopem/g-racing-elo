@@ -822,3 +822,19 @@ html.lc-open .modal { z-index: 6000; }
 .lc-pick-crit { position: absolute; top: 6px; right: 6px; max-width: calc(100% - 12px); padding: 2px 8px; border-radius: 6px; background: #ff4d4d; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lc-pick-car.taken.locked .lc-pick-crit { top: auto; bottom: 34px; }
 .lc-crit-toggle.on { border-color: #ff4d4d; color: #ff4d4d; }
+
+/* Training: „+ Fahrer“ und „Training beenden“ deutlich sichtbar (Tristan 29.11.) */
+.lc-addbar { gap: 14px; padding: 4px 20px 10px; }
+.lc-addbar .lc-btn.lc-add-btn, .lc-addbar .lc-btn.lc-end-btn { border-style: solid; border-width: 2px; min-height: 52px; padding: 0 28px; font-size: 19px; font-weight: 700; }
+.lc-addbar .lc-btn.lc-add-btn { border-color: var(--lc-accent); color: var(--lc-accent); background: transparent; }
+.lc-addbar .lc-btn.lc-end-btn { border-color: #fff; background: #fff; color: #111; }
+
+/* Zeilenmenü: aktuelles Fahrzeug als Knopf, öffnet die Galerie */
+.lc-menu-car { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--lc-line); background: var(--lc-bg); color: var(--lc-text); font: inherit; cursor: pointer; text-align: left; }
+.lc-menu-car:disabled { cursor: default; opacity: .7; }
+.lc-menu-car-img { flex: none; width: 80px; height: 40px; display: flex; align-items: center; justify-content: center; }
+.lc-menu-car-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.lc-menu-car-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-menu-car-go { flex: none; font-size: 14px; font-weight: 700; color: var(--lc-accent); }
+.lc-menu-car:disabled .lc-menu-car-go { display: none; }
+.lc-pick-car:disabled { cursor: default; opacity: .6; }
