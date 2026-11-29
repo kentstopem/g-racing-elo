@@ -1,0 +1,74 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+// Rote Flagge: Strecke von Hand freigeben (ESC), Tuning senden, „Zurück zu Rot“ (START)
+function load () {
+  let now = 0; const intervals = []; let timeouts = [];
+  const ctx = {
+    console, performance: { now: () => now },
+    setInterval: fn => { intervals.push(fn); return intervals.length; }, clearInterval: id => { if (id) intervals[id - 1] = null; },
+    setTimeout: (fn, ms) => { timeouts.push({ fn, at: now + (ms || 0) }); return timeouts.length; }, clearTimeout () {},
+    localStorage: { getItem: () => null, setItem () {} },
+    CU: { Commands: { press: b => 'press:' + b, speed: (c, v) => `speed:${c}:${v}`, brake: (c, v) => `brake:${c}:${v}` }, BUTTON: { ESC: 'ESC', START: 'START' } }
+  };
+  ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(new URL('../cu-source.js', import.meta.url), 'utf8'), ctx);
+  const hub = ctx.LiveCU.hub, sent = [];
+  hub.state = 'connected'; hub.conn = { command: c => sent.push(c) };
+  hub.subscribe = () => () => {};
+  const run = ms => {
+    const end = now + ms;
+    while (now < end) {
+      now += 50;
+      const due = timeouts.filter(t => t.at <= now); timeouts = timeouts.filter(t => t.at > now);
+      due.forEach(t => t.fn());
+      if (now % 150 === 0) intervals.forEach(f => f && f());
+    }
+  };
+  return { ctx, hub, sent, run };
+}
+
+test('Rot: Tuning wird nicht gesendet, erst nach „Strecke freigeben“; „Zurück zu Rot“ drückt START', () => {
+  const { ctx, hub, sent, run } = load();
+  hub.lastStatus = { start: 1 };
+  const src = new ctx.LiveCU.CuSource();
+  src.stopCars(); run(300); sent.length = 0;
+  assert.equal(src.setTuning(3, { speed: 12, brake: 9 }, { send: true, atRed: true }), false, 'bei Rot gemerkt, nicht gesendet');
+  run(1500);
+  assert.deepEqual(sent, []);
+  src.openTrack();
+  assert.equal(src.trackOpen, true);
+  assert.ok(sent.includes('press:ESC'));
+  assert.equal(src.setTuning(3, { speed: 12, brake: 9 }, { send: true, atRed: true }), true);
+  hub.lastStatus = { start: 0 };                 // CU frei
+  run(500);
+  assert.ok(sent.includes('speed:3:12') && sent.includes('brake:3:9'), 'Tuning gesendet, sobald frei');
+  run(3000);
+  assert.ok(!sent.includes('press:START'), 'bleibt frei bis „Zurück zu Rot“');
+  src.stopCars();
+  assert.equal(sent.at(-1), 'press:START');
+  assert.equal(src.trackOpen, false);
+  src.close();
+});
+
+test('Freigegeben: Buzzer (0 → 1) geht wieder auf Rot', () => {
+  const { ctx, hub, run } = load();
+  hub.lastStatus = { start: 0 };
+  const src = new ctx.LiveCU.CuSource();
+  src.openTrack(); run(300);
+  src.onCu({ type: 'status', start: 0, pit: [] });
+  src.onCu({ type: 'status', start: 1, pit: [] });
+  assert.equal(src.want, 'hold');
+  src.close();
+});
+test('Grüne Strecke: Tuning wie bisher direkt, kein ESC/START', () => {
+  const { ctx, hub, sent, run } = load();
+  hub.lastStatus = { start: 0 };
+  const src = new ctx.LiveCU.CuSource();
+  src.setTuning(2, { speed: 10, brake: 10 }, { send: true });
+  run(1500);
+  assert.deepEqual(sent, ['speed:2:10', 'brake:2:10']);
+  src.close();
+});

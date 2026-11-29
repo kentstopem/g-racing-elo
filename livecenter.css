@@ -838,3 +838,11 @@ html.lc-open .modal { z-index: 6000; }
 .lc-menu-car-go { flex: none; font-size: 14px; font-weight: 700; color: var(--lc-accent); }
 .lc-menu-car:disabled .lc-menu-car-go { display: none; }
 .lc-pick-car:disabled { cursor: default; opacity: .6; }
+
+/* Rote Flagge: Strecke von Hand freigeben (Auto binden, Tuning) – Tristan 29.11.2026 */
+.lc-red-open { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; padding: 10px 14px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.5); }
+.lc-red-open p { font-size: 17px; margin: 0; }
+.lc-red-open.on { background: #1B1D22; border: 2px solid #FFD400; }
+.lc-red-open.on p b { color: #FFD400; }
+.lc-red-open .lc-red-tune { flex-basis: 100%; margin: 4px 0 0; color: var(--lc-text, #fff); }
+.lc-redhold { background: var(--lc-red); color: #fff; border-color: #fff; }
