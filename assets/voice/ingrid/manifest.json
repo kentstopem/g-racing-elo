@@ -220,6 +220,7 @@
   }
  },
  "phrases": {
+  "bind_car": "Strecke ist frei. Jetzt das Auto binden, nicht fahren.",
   "car_record": "Neuer Fahrzeugrekord von",
   "count_1": "Eins.",
   "count_2": "Zwei.",
@@ -253,6 +254,7 @@
   "record_with": "mit",
   "red_flag": "Rote Flagge!",
   "refueled": "hat vollgetankt.",
+  "swap_car": "Ersatzauto bitte auf die Bahn setzen.",
   "track_record": "mit neuem Streckenrekord! Krass!",
   "win_rest": "das Rennen! Herzlichen Glückwunsch!",
   "win_with": "gewinnt mit"
