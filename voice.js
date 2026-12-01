@@ -26,7 +26,7 @@
     ['pit_call', 'before'], ['fuel_critical', 'before'], ['in_pit', 'before'], ['refueled', 'before'], ['penalty_served', 'before'],
     ['last_lap'], ['red_flag'], ['race_resume'], ['race_win', 'before'],
     ['lead_change', 'before'], ['place_2', 'after'], ['place_3', 'after'], ['dnf', 'before'], ['dq', 'before'],
-    ['car_record', 'after'], ['halfway'], ['five_to_go'], ['quali_done', 'before'], ['no_signal', 'before'],
+    ['car_record', 'after'], ['halfway'], ['five_to_go'], ['quali_done', 'before'], ['no_signal', 'before'], ['swap_car'], ['bind_car'],
     ['win_with', 'before'], ['win_rest'], ['pole_with', 'before'], ['pole_rest'], ['record_with', 'before'], ['record_rest']
   ];
   const NAME_POS = Object.fromEntries(PHRASES.filter(p => p[1]).map(p => [p[0], p[1]]));

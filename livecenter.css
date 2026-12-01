@@ -846,3 +846,11 @@ html.lc-open .modal { z-index: 6000; }
 .lc-red-open.on p b { color: #FFD400; }
 .lc-red-open .lc-red-tune { flex-basis: 100%; margin: 4px 0 0; color: var(--lc-text, #fff); }
 .lc-redhold { background: var(--lc-red); color: #fff; border-color: #fff; }
+
+/* Ersatzauto bei Roter Flagge: Schritte (Tristan 01.12.) */
+.lc-red-steps { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; margin: 0; padding: 0; list-style: none; counter-reset: st; }
+.lc-red-steps li { counter-increment: st; font-size: 15px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); opacity: .7; }
+.lc-red-steps li::before { content: counter(st) ". "; font-weight: 700; }
+.lc-red-steps li.done { opacity: .5; text-decoration: line-through; }
+.lc-red-steps li.now { opacity: 1; background: #FFD400; color: #111; border-color: #FFD400; font-weight: 700; }
+.lc-red-open-act { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; }

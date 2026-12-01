@@ -49,7 +49,8 @@
   let discardArmed = false;   // „Verwerfen“ der gesicherten Sitzung zweimal tippen
   let tuneTimers = {};         // Regler → Timer: Tuning erst kurz nach dem letzten Tipp senden
   let redSwapped = new Set();  // Rote Flagge: Regler mit getauschtem Auto (Tuning-Kachel im Dialog)
-  let redTuneWait = new Set(); // Rote Flagge: Tuning wartet auf „Strecke freigeben“ (CU nimmt bei Rot nichts an)
+  let redTuneWait = new Set(); // Rote Flagge: Tuning wartet, bis die Strecke frei und das Auto gebunden ist
+  let redBound = false;        // Rote Flagge: „Auto gebunden – Tuning senden“ getippt (erst dann geht Tuning raus)
   let tuneOk = {};             // Regler → true, sobald das Auto nach dem Senden über einen Sensor gefahren ist
   let dmgPanel = null;          // Schaden melden: { ctrl, type, note, step: 'pick' | 'swap' }
   let qualiBests = {};         // beste Quali-Runde je Paarung ("driverId|carId" → ms), fürs Rennen danach
@@ -698,7 +699,7 @@
   /** Stand der Übertragung für einen Regler (Text für die Tuning-Zeile) */
   function tuneState (ctrl) {
     if (tuneTimers[ctrl]) return { cls: 'wait', txt: 'wird gesendet …' };
-    if (redTuneWait.has(ctrl)) return { cls: 'wait', txt: 'wird gesendet, sobald die Strecke frei ist' };
+    if (redTuneWait.has(ctrl)) return { cls: 'wait', txt: 'wird gesendet nach „Tuning senden“' };
     if (cuHub()?.pending?.[ctrl]) return { cls: 'wait', txt: 'gesendet · Auto einmal über einen Sensor fahren' };
     if (tuneOk[ctrl]) return { cls: 'ok', txt: '✓ im Auto' };
     return null;
@@ -726,7 +727,8 @@
     // Freigeben (ESC) nur, wo nichts gewertet wird: Vorbereitung und Quali-Ergebnis
     if (session && session.phase === 'red' && source?.openTrack) {
       // Rote Flagge: nur bei freigegebener Strecke senden, sonst merken und beim Freigeben schicken
-      if (source.setTuning(ctrl, t, { send: true, atRed: true })) redTuneWait.delete(ctrl); else redTuneWait.add(ctrl);
+      // Reihenfolge (Tristan 01.12.): Auto auf der Bahn → frei → gebunden → erst dann Tuning, sonst geht es ins Leere
+      if (redBound && source.setTuning(ctrl, t, { send: true, atRed: true })) redTuneWait.delete(ctrl); else redTuneWait.add(ctrl);
     } else if (session) source?.setTuning?.(ctrl, t, { send: true, release: session.mode === 'quali' && session.phase === 'finished' });
     else cuHub()?.program?.(ctrl, t, { release: true });
     refreshTune();
@@ -743,17 +745,26 @@
    */
   /** Rote Flagge: Strecke von Hand freigeben (Auto binden, Tuning senden); Renn-, Tank- und Strafzeit stehen */
   function redOpenHtml () {
-    // Strecke von Hand freigeben: Auto binden, Tuning senden. Renn-, Tank- und Strafzeit stehen weiter.
-    // Nur nach einem Autotausch (Schaden → Ersatzauto), kein Dauerknopf (Tristan 29.11.)
+    // Ersatzauto bei Roter Flagge (Tristan 29.11./01.12.): Schritte in fester Reihenfolge, damit das Tuning nicht ins Leere geht.
+    // Renn-, Tank- und Strafzeit stehen die ganze Zeit. Nur nach einem Autotausch (Schaden → Ersatzauto), kein Dauerknopf.
     const open = source?.trackOpen;
     if (!canEdit() || !source?.openTrack || (!redSwapped.size && !open)) return '';
+    const step = !open ? 1 : !redBound ? 2 : 3;
+    const steps = ['Ersatzauto auf die Bahn setzen', 'Strecke freigeben', 'Auto an den Regler binden', 'Tuning senden', 'Zurück zu Rot'];
+    const cur = { 1: [0, 1], 2: [2, 3], 3: [4] }[step];
+    const list = `<ol class="lc-red-steps">${steps.map((x, i) => `<li class="${cur.includes(i) ? 'now' : i < cur[0] ? 'done' : ''}">${x}</li>`).join('')}</ol>`;
+    const act = step === 1
+      ? '<button class="lc-btn lc-big lc-white" data-act="redOpen">Auto steht auf der Bahn – Strecke freigeben</button>'
+      : step === 2
+        ? `<p><b>Strecke ist frei</b> · Zeit steht. Nicht fahren – nur binden.</p>
+           <button class="lc-btn lc-big lc-white" data-act="redBound">Auto gebunden – Tuning senden</button>
+           <button class="lc-btn lc-ghost" data-act="redHold">Zurück zu Rot</button>`
+        : `<p><b>Tuning gesendet</b> · kommt ins Auto, sobald es über einen Sensor fährt.</p>
+           <button class="lc-btn lc-big lc-redhold" data-act="redHold">Zurück zu Rot</button>`;
     const tiles = redSwapped.size ? tuneCardHtml(redSwapped) : '';
     return `<div class="lc-red-open ${open ? 'on' : ''}">
-      ${open
-        ? `<p><b>Strecke ist frei</b> · Rennzeit, Tanken und Strafen stehen. Nur Auto binden und Tuning senden, nicht fahren.</p>
-           <button class="lc-btn lc-big lc-redhold" data-act="redHold">Zurück zu Rot</button>`
-        : `<p>Neues Auto: Zum Binden und für das Tuning die Strecke freigeben.</p>
-           <button class="lc-btn" data-act="redOpen">Strecke freigeben</button>`}
+      ${list}
+      <div class="lc-red-open-act">${act}</div>
       ${tiles ? `<div class="lc-tune-card lc-res-tune lc-red-tune">${tiles}</div>` : ''}
     </div>`;
   }
@@ -971,7 +982,7 @@
   const fuelClass = s => s.fuelEmpty ? 'empty' : s.fuel <= session.settings.fuelCritPct ? 'low crit' : s.fuel <= session.settings.pitCallFuelPct ? 'low' : '';
 
   // ---------- Meldungen der Engine → Sprache + Laufschrift ----------
-  const PRIO = { lights: 9, go: 9, redFlag: 10, resume: 9, win: 8, pole: 8, trackRecord: 7, finishPlace: 7, falseStart: 7, lastLap: 6, fiveToGo: 6, halfway: 6, status: 6, carRecord: 5, personalRecord: 6, pitCall: 5, fuelCritical: 6, noSignal: 6, leadChange: 5, fastestLap: 4, penaltyServed: 4, refueled: 3, qualiDone: 3, pitIn: 2 };
+  const PRIO = { lights: 9, go: 9, redFlag: 10, resume: 9, win: 8, pole: 8, trackRecord: 7, finishPlace: 7, falseStart: 7, lastLap: 6, fiveToGo: 6, halfway: 6, status: 6, carRecord: 5, personalRecord: 6, pitCall: 5, fuelCritical: 6, noSignal: 6, swapCar: 6, bindCar: 6, leadChange: 5, fastestLap: 4, penaltyServed: 4, refueled: 3, qualiDone: 3, pitIn: 2 };
   // So lange darf nichts Unwichtigeres dazwischenreden (ms, sonst 2,2 s) – z. B. der Glückwunsch zum Sieg / zur Pole
   const HOLD = { win: 5500, pole: 5000, trackRecord: 4500 };   // mit Fahrzeugname etwas länger
   // Diese Ansagen werden nicht verworfen, sondern nachgeholt, wenn gerade Wichtigeres läuft
@@ -1040,7 +1051,7 @@
       case 'penalty': note(d.ctrl, `${name}: ${d.reason} +${d.sec} s`, 'warn'); break;
       case 'penaltyServed': say(type, 'penalty_served', d.driverId); note(d.ctrl, `${name}: Strafe abgesessen`); break;
       case 'falseStart': say(type, 'false_start', d.driverId); break;
-      case 'redFlag': say(type, 'red_flag'); source?.stopCars(); session.lightsRunning = false; redSwapped = new Set(); redTuneWait = new Set();
+      case 'redFlag': say(type, 'red_flag'); source?.stopCars(); session.lightsRunning = false; redSwapped = new Set(); redTuneWait = new Set(); redBound = false;
         // Buzzer während der Startampel (vor dem ersten Los): zurück in die Startaufstellung mit „Rennen starten“ statt hängen zu bleiben
         if (d.beforeStart) session.start(source.now()); redReason = d.reason; redPen = {}; menuCtrl = null; note(null, { short: 'Rote Flagge – Kurzschluss', falseStart: 'Rote Flagge – Fehlstart', buzzer: 'Rote Flagge – Buzzer' }[d.reason] || 'Rote Flagge', 'red'); break;
       case 'resume':
@@ -1549,7 +1560,7 @@
     const overlayOn = overlay && now < overlay.until ? overlay.kind : '';
     const menuCar = menuCtrl != null ? session.cars.get(menuCtrl) : null;
     const key = [canEdit(), phase, session.leaderFinished, simOpen, menuCtrl, liveCarPick, JSON.stringify(addPanel), dmgPanel ? `${dmgPanel.ctrl}${dmgPanel.type}${dmgPanel.step}${dmgPanel.carId}${dmgPanel.critical}` : '', menuCar?.carId, session.cars.size, menuCar ? `${menuCar.penaltyMs}${menuCar.status}` : '', voiceOn, overlayOn,
-      session.lights, session.lightsRunning, endArmed, restartArmed, [...redSwapped].join(), [...redTuneWait].join(), source.want, noScoreArmed, cfg.broadcast, source.speed, st.length, session.restarts, redReason, JSON.stringify(redPen), cfg.raceLaps, (resultOrder || []).join(), [...recPick].join(), recState, girpDone, girpSaving, resTab,
+      session.lights, session.lightsRunning, endArmed, restartArmed, [...redSwapped].join(), [...redTuneWait].join(), redBound, source.want, noScoreArmed, cfg.broadcast, source.speed, st.length, session.restarts, redReason, JSON.stringify(redPen), cfg.raceLaps, (resultOrder || []).join(), [...recPick].join(), recState, girpDone, girpSaving, resTab,
       phase === 'red' ? st.map(s => s.ctrl + s.status + s.penaltySec + s.inPit + Math.round(s.pitStandMs / 100) + 'L' + s.laps).join() : ''].join('|');
     if (key === shellKey && root.querySelector('.lc-live')) {
       root.querySelector('.lc-board').innerHTML = rows;
@@ -1632,8 +1643,13 @@
       case 'redOpen':   // Rote Flagge: Strecke frei zum Binden/Tuning, gemerktes Tuning jetzt senden
         if (session?.phase !== 'red' || !source?.openTrack || !redSwapped.size) break;
         source.openTrack();
-        for (const c of [...redTuneWait]) tuneSend(c, false);
+        say('bindCar', 'bind_car');
         note(null, 'Strecke freigegeben (Binden/Tuning) – Zeit steht'); shellKey = ''; renderLive(); break;
+      case 'redBound':  // Ersatzauto steht und ist gebunden: jetzt Tuning senden
+        if (session?.phase !== 'red' || !source?.trackOpen) break;
+        redBound = true;
+        for (const c of redSwapped) tuneSend(c, false);
+        note(null, 'Tuning an das Ersatzauto gesendet'); shellKey = ''; renderLive(); break;
       case 'redHold': source?.stopCars(); note(null, 'Wieder Rot'); shellKey = ''; renderLive(); break;
       case 'start': startSession(); break;
       case 'cast': toggleBroadcast(); if (session) { shellKey = ''; renderLive(); } else renderSetup(); break;
@@ -1741,7 +1757,7 @@
     const c = session.cars.get(ctrl);
     source?.setPace?.(ctrl, simPace(c.driverId, carId));
     // Neues Auto: Tuning senden. Bei Roter Flagge erst, wenn die Strecke von Hand freigegeben ist (Tristan 29.11.)
-    if (session.phase === 'red') { redSwapped.add(ctrl); tuneSend(ctrl, false); }
+    if (session.phase === 'red') { redSwapped.add(ctrl); redBound = false; tuneSend(ctrl, false); if (source?.openTrack) say('swapCar', 'swap_car'); }
     else source?.setTuning?.(ctrl, tuningOf(carId), { send: true });
     if (cfg.assign[ctrl]) { cfg.assign[ctrl].carId = carId; saveCfg(); }
     note(ctrl, `${driverName(c.driverId)} fährt jetzt ${carName(carId)}`);

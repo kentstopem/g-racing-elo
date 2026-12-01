@@ -35,5 +35,7 @@
   "pole_with": "holt sich mit",
   "pole_rest": "die Pole-Position. Glückwunsch!",
   "record_with": "mit",
-  "record_rest": "neuer Streckenrekord! Krass!"
+  "record_rest": "neuer Streckenrekord! Krass!",
+  "swap_car": "Ersatzauto bitte auf die Bahn setzen.",
+  "bind_car": "Strecke ist frei. Jetzt das Auto binden, nicht fahren."
 }
