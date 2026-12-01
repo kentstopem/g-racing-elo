@@ -51,7 +51,7 @@
   let redSwapped = new Set();  // Rote Flagge: Regler mit getauschtem Auto (Tuning-Kachel im Dialog)
   let redTuneWait = new Set(); // Rote Flagge: Tuning wartet, bis die Strecke frei und das Auto gebunden ist
   let redBound = false;        // Rote Flagge: „Auto gebunden – Tuning senden“ getippt (erst dann geht Tuning raus)
-  let tuneOk = {};             // Regler → true, sobald das Auto nach dem Senden über einen Sensor gefahren ist
+  let tuneOk = {};             // Regler → true, nach dem Senden (Anzeige gleich wie „gesendet“)
   let dmgPanel = null;          // Schaden melden: { ctrl, type, note, step: 'pick' | 'swap' }
   let qualiBests = {};         // beste Quali-Runde je Paarung ("driverId|carId" → ms), fürs Rennen danach
 
@@ -515,7 +515,7 @@
   function restoreThrottled () {
     if (session || cfg.source !== 'cu' || cuHub()?.state !== 'connected') return;
     const done = cuHub().restoreThrottled?.() || [];
-    if (done.length) window.Helpers.showToast?.(`Tempo zurückgesetzt (leerer Tank): ${done.map(n => MD.CONTROLLERS.find(c => c.n === n)?.name || n).join(', ')} – einmal über einen Sensor fahren`);
+    if (done.length) window.Helpers.showToast?.(`Tempo zurückgesetzt (leerer Tank): ${done.map(n => MD.CONTROLLERS.find(c => c.n === n)?.name || n).join(', ')} – Auto muss auf der Bahn stehen`);
   }
   function watchCu () {
     if (cuWatch || !cuHub()) return;
@@ -700,8 +700,8 @@
   function tuneState (ctrl) {
     if (tuneTimers[ctrl]) return { cls: 'wait', txt: 'wird gesendet …' };
     if (redTuneWait.has(ctrl)) return { cls: 'wait', txt: 'wird gesendet nach „Tuning senden“' };
-    if (cuHub()?.pending?.[ctrl]) return { cls: 'wait', txt: 'gesendet · Auto einmal über einen Sensor fahren' };
-    if (tuneOk[ctrl]) return { cls: 'ok', txt: '✓ im Auto' };
+    // Tuning geht direkt ins Auto, solange es auf der Bahn steht (Tristan 01.12.) – kein Warten auf eine Sensor-Durchfahrt
+    if (cuHub()?.pending?.[ctrl] || tuneOk[ctrl]) return { cls: 'ok', txt: '✓ gesendet · Auto muss auf der Bahn stehen' };
     return null;
   }
   /** Tipp auf −/+: sofort anzeigen, kurz nach dem letzten Tipp speichern und an die CU senden */
@@ -759,7 +759,7 @@
         ? `<p><b>Strecke ist frei</b> · Zeit steht. Nicht fahren – nur binden.</p>
            <button class="lc-btn lc-big lc-white" data-act="redBound">Auto gebunden – Tuning senden</button>
            <button class="lc-btn lc-ghost" data-act="redHold">Zurück zu Rot</button>`
-        : `<p><b>Tuning gesendet</b> · kommt ins Auto, sobald es über einen Sensor fährt.</p>
+        : `<p><b>Tuning gesendet</b> · geht direkt ins Auto, solange es auf der Bahn steht.</p>
            <button class="lc-btn lc-big lc-redhold" data-act="redHold">Zurück zu Rot</button>`;
     const tiles = redSwapped.size ? tuneCardHtml(redSwapped) : '';
     return `<div class="lc-red-open ${open ? 'on' : ''}">
