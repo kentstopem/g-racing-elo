@@ -116,12 +116,12 @@ html.lc-open, html.lc-open body { overflow: hidden; }
 
 .lc-head-row, .lc-row {
   display: grid;
-  grid-template-columns: 7% 11% minmax(0, 1fr) 6% 13% 12% 11% 12% 8%;
+  grid-template-columns: 7% 11% minmax(0, 1fr) 8% 14% 12% 11% 10% 8%;   /* Rd./Letzte breiter, PB schmaler (Tristan 2.12.) */
   align-items: center;
 }
 .is-race .lc-head-row, .is-race .lc-row { grid-template-columns: 6% 10% minmax(0, 1fr) 5% 10% 10% 9% 10% 8% 7%; }
 /* Training/Quali mit Tanken: zusätzliche Spalte „Tank“ vor „Rekord“ */
-.has-fuel .lc-head-row, .has-fuel .lc-row { grid-template-columns: 6% 10% minmax(0, 1fr) 5% 11% 10% 10% 12% 10% 8%; }
+.has-fuel .lc-head-row, .has-fuel .lc-row { grid-template-columns: 6% 10% minmax(0, 1fr) 8% 13% 11% 10% 11% 8% 6%; }
 .lc-head-row { padding: 6px 20px; font-size: 13px; color: var(--lc-muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
 .lc-head-row span:nth-child(2) { text-align: center; }
 .lc-head-row span:nth-child(n+4) { text-align: right; padding-right: 14px; }
@@ -854,3 +854,9 @@ html.lc-open .modal { z-index: 6000; }
 .lc-red-steps li.done { opacity: .5; text-decoration: line-through; }
 .lc-red-steps li.now { opacity: 1; background: #FFD400; color: #111; border-color: #FFD400; font-weight: 700; }
 .lc-red-open-act { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; }
+
+/* Dreistellige Runden / zweistellige Sekunden: kleiner, damit nichts ineinanderläuft (Tristan 2.12.) */
+.lc-row .lc-laps.w3 { font-size: min(30cqh, 2.8vw); }
+.lc-row .lc-last.w2 { font-size: min(30cqh, 2.7vw); }
+.lc-row .lc-best.w2 { font-size: min(26cqh, 2.35vw); }
+.has-fuel .lc-row .lc-status .lc-badge { font-size: min(18cqh, 1.4vw); }   /* schmalere Statusspalte mit Tank */

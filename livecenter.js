@@ -1084,8 +1084,9 @@
       return '<div class="lc-num lc-laps lc-waiting">–</div>';
     }
     // Rennen: lange keine Durchfahrt (Diode kaputt?) → Rundenzahl blinkt
-    if (s.noSignal) return `<div class="lc-num lc-laps lc-nosignal" title="Keine Runde mehr gezählt – Auto prüfen">${s.laps}</div>`;
-    return `<div class="lc-num lc-laps">${s.laps}</div>`;
+    const w3 = s.laps >= 100 ? ' w3' : '';   // dreistellig: kleiner, sonst läuft es in „Letzte“ (Tristan 2.12.)
+    if (s.noSignal) return `<div class="lc-num lc-laps lc-nosignal${w3}" title="Keine Runde mehr gezählt – Auto prüfen">${s.laps}</div>`;
+    return `<div class="lc-num lc-laps${w3}">${s.laps}</div>`;
   }
 
   /** Fahrzeugbild (eigenes Bild aus dem Setup oder assets/cars/NN.png), einmal pro Fahrzeug geladen */
@@ -1214,8 +1215,8 @@
       const cls = ['lc-row', flash && 'flash', (s.finished || s.done || out) && 'done', menuCtrl === s.ctrl && 'menu', s.servingPenalty && 'serving', s.inPit && 'inpit', out && 'out'].filter(Boolean).join(' ');
       const common = `<div class="lc-pos"><span>${out ? '–' : s.pos}</span></div>${carCell(s.carId, img)}<div class="lc-who"><b>${who(s.driverId)}</b></div>
         ${lapsCell(s)}
-        <div class="lc-num lc-last ${s.lastInterrupted ? 'int' : ''}">${fmt(s.last)}</div>
-        <div class="lc-num lc-best ${bestCls}">${fmt(s.best)}</div>
+        <div class="lc-num lc-last ${s.lastInterrupted ? 'int' : ''} ${s.last >= 9999.5 ? 'w2' : ''}">${fmt(s.last)}</div>
+        <div class="lc-num lc-best ${bestCls} ${s.best >= 9999.5 ? 'w2' : ''}">${fmt(s.best)}</div>
         <div class="lc-num lc-gap">${out ? '' : fmtGap(s)}</div>`;
       // Ohne Tanken (Training/Quali ohne „Tank“) ist s.fuel null – dann keinen Tankbalken bauen, sonst bricht die Anzeige ab
       const fuel = s.fuel == null ? '' : `<div class="lc-fuel ${fuelClass(s)} ${s.inPit && !s.servingPenalty ? 'filling' : ''}"><i style="width:${s.fuel.toFixed(1)}%"></i><span>${s.fuelEmpty ? 'leer' : Math.round(s.fuel) + ' %'}</span></div>`;
