@@ -1471,8 +1471,7 @@
       // Rennen: Autotausch nur noch über „Schaden“ (kritisch → Ersatzauto), Tuning steckt schon im Auto
       if (race) return `<div class="lc-menu-label">Autotausch im Rennen nur über „Schaden“${locked ? ' bei Roter Flagge' : ''} (kritisch → Ersatzauto). Tuning: vor dem Rennen in der Vorbereitung oder nach der Quali.</div>`;
       if (locked) return '<div class="lc-menu-label">Fahrzeug tauschen: bei Roter Flagge.</div>';
-      const used = [...session.cars.values()].filter(x => x.ctrl !== c.ctrl).map(x => x.carId);
-      const opts = cars([c.carId], session.mode).filter(x => !used.includes(x.id));
+      const opts = cars([c.carId], session.mode);   // besetzte Autos tauschbar (Tristan 2.12.)
       const tu = tuningOf(c.carId);
       const st = tuneState(c.ctrl);
       const slider = (k, label) => `<div class="lc-tune"><span>${label}</span>${stepperHtml(c.ctrl, k, label, tu[k])}</div>`;
@@ -1514,10 +1513,10 @@
       const list = cars([c.carId], session.mode);
       const tile = x => {
         const o = owner(x.id), img = carImg(x.id);
-        return `<button class="lc-pick-car ${x.id === c.carId ? 'on' : ''} ${o ? 'taken' : ''}" data-act="liveCarSet" data-ctrl="${c.ctrl}" data-car="${x.id}" ${o ? `style="${ctrlStyle(o.ctrl)}" disabled` : ''}>
+        return `<button class="lc-pick-car ${x.id === c.carId ? 'on' : ''} ${o ? 'taken' : ''}" data-act="liveCarSet" data-ctrl="${c.ctrl}" data-car="${x.id}" ${o ? `style="${ctrlStyle(o.ctrl)}"` : ''}>
           <span class="lc-pick-img">${img ? `<img src="${img}" alt="">` : ''}</span>
           <span class="lc-pick-name">${esc(x.name)}</span>
-          ${o ? `<span class="lc-pick-owner" title="Fährt gerade"><span>${esc(driverName(o.driverId))}</span></span>` : ''}
+          ${o ? `<span class="lc-pick-owner" title="Antippen tauscht die Autos"><span>⇄ ${esc(driverName(o.driverId))}</span></span>` : ''}
         </button>`;
       };
       return `<div class="lc-pick-back" data-act="liveCarClose"></div>
@@ -1784,7 +1783,10 @@
       case 'liveCarClose': liveCarPick = null; renderLive(); break;
       case 'liveCarSet': {
         const id = isNaN(+b.dataset.car) ? b.dataset.car : +b.dataset.car;
-        if (session.cars.get(ctrl)?.carId !== id) swapCar(ctrl, id);
+        const me = session.cars.get(ctrl), old = me?.carId;
+        // Besetztes Auto: die beiden Fahrer tauschen ihre Autos (Tristan 2.12.)
+        const other = [...session.cars.values()].find(x => x.ctrl !== ctrl && x.carId === id);
+        if (me && old !== id && swapCar(ctrl, id) && other) swapCar(other.ctrl, old);
         liveCarPick = null; menuCtrl = null; shellKey = ''; renderLive(); break;
       }
       case 'addOpen': menuCtrl = null; addPanel = { ctrl: MD.CONTROLLERS.map(x => x.n).find(n => !session.cars.has(n)), driverId: null, carId: null }; renderLive(); break;
