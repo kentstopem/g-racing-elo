@@ -19,6 +19,7 @@
     subs: new Set(),
     stateSubs: new Set(),
     progSubs: new Set(),
+    restoring: {},            // ctrl → { speed, left }: eigenes Tempo nach dem Tanken bei den nächsten Durchfahrten nachsenden
     pending: {},              // ctrl → Zeitpunkt, seit dem Gas/Bremse gesendet, aber noch kein Sensor gemeldet ist
     // Wegen leerem Tank gedrosselte Autos: ctrl → eigenes Tuning { speed, brake }. Das Tempo bleibt im Auto
     // gespeichert, deshalb gemerkt (auch über Neuladen), bis es wieder zurückgesetzt ist.
@@ -117,6 +118,7 @@
     throttle (ctrl, level, own) {
       if (this.state !== 'connected') return false;
       this.throttled[ctrl] = { speed: own?.speed ?? 15, brake: own?.brake ?? 15 };
+      delete this.restoring[ctrl];
       this.saveThrottled();
       this.pending[ctrl] = performance.now();
       this.send(window.CU.Commands.speed(ctrl, level));
@@ -129,6 +131,9 @@
       if (!release) {
         this.pending[ctrl] = performance.now();
         this.send(window.CU.Commands.speed(ctrl, own.speed));
+        // Ein einzelner Befehl ging an der Bahn verloren (Training 2.12., 4 Fahrer): bei den nächsten
+        // zwei Durchfahrten dieses Autos noch einmal senden
+        this.restoring[ctrl] = { speed: own.speed, left: 2 };
       } else if (!this.program(ctrl, own, { release: true })) return false;
       delete this.throttled[ctrl];
       this.saveThrottled();
@@ -278,6 +283,11 @@
         this.maxTs = restarted || this.maxTs == null ? ev.timestamp : Math.max(this.maxTs, ev.timestamp);
         if (this.ctrls.size && !this.ctrls.has(ev.address)) return;
         this.diag.used++;
+        const rs = hub.restoring[ev.address];
+        if (rs && !hub.throttled[ev.address]) {
+          hub.send(C().speed(ev.address, rs.speed));
+          if (--rs.left <= 0) delete hub.restoring[ev.address];
+        }
         this.emit({ type: 'lap', ctrl: ev.address, t: ev.timestamp + this.offset });
         return;
       }
