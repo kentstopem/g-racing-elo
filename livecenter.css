@@ -860,3 +860,28 @@ html.lc-open .modal { z-index: 6000; }
 .lc-row .lc-last.w2 { font-size: min(30cqh, 2.7vw); }
 .lc-row .lc-best.w2 { font-size: min(26cqh, 2.35vw); }
 .has-fuel .lc-row .lc-status .lc-badge { font-size: min(18cqh, 1.4vw); }   /* schmalere Statusspalte mit Tank */
+
+/* Quali: zusätzliche Spalte „Aktuell“ (laufende Rundenzeit) zwischen Rd. und Letzte (Tristan 2.12.) */
+.is-quali .lc-head-row, .is-quali .lc-row { grid-template-columns: 5% 9% minmax(0, 1fr) 6% 12% 12% 11% 9% 9% 7%; }
+.is-quali.has-fuel .lc-head-row, .is-quali.has-fuel .lc-row { grid-template-columns: 5% 8% minmax(0, 1fr) 6% 11% 11% 10% 8% 10% 8% 6%; }
+.is-quali .lc-head-row span:nth-child(8) { text-align: right; padding-right: 14px; }
+.lc-cur { font-size: min(30cqh, 2.7vw); font-variant-numeric: tabular-nums; color: var(--lc-accent); }
+.is-quali .lc-row .lc-last { font-size: min(30cqh, 2.7vw); }
+.is-quali .lc-row .lc-last.w2, .is-quali .lc-cur.w2 { font-size: min(26cqh, 2.35vw); }
+.is-quali .lc-row .lc-best { font-size: min(26cqh, 2.4vw); }
+.is-quali .lc-row .lc-gap { font-size: min(22cqh, 2vw); }
+.is-quali.has-fuel .lc-cur, .is-quali.has-fuel .lc-row .lc-last { font-size: min(28cqh, 2.5vw); }
+.is-quali.has-fuel .lc-row .lc-best { font-size: min(24cqh, 2.2vw); }
+/* Schmale Geräte: Spalte „Aktuell“ ausblenden, Raster wie Training */
+@media (max-width: 820px) {
+  .is-quali .lc-head-row, .is-quali .lc-row { grid-template-columns: 8% 12% minmax(0, 1fr) 9% 16% 13% 12% 8%; }
+  .is-quali.has-fuel .lc-head-row, .is-quali.has-fuel .lc-row { grid-template-columns: 7% 11% minmax(0, 1fr) 8% 14% 11% 15% 11% 8%; }
+  .is-quali .lc-head-row span:nth-child(5), .is-quali .lc-row .lc-cur, .is-quali .lc-head-row span:nth-child(7) { display: none; }
+  .is-quali .lc-head-row span:nth-child(6) { display: block; }
+}
+@media (max-width: 560px) {
+  .is-quali.has-fuel .lc-row { grid-template-columns: 8% 12% minmax(0, 1fr) 9% 16% 13% 12% 8%; }
+  .is-quali.has-fuel .lc-head-row { grid-template-columns: 8% 12% minmax(0, 1fr) 9% 16% 13% 12% 8%; }
+  .is-quali.has-fuel .lc-head-row span:nth-child(8) { display: block; }
+  .is-quali.has-fuel .lc-head-row span:nth-child(9) { display: none; }
+}
