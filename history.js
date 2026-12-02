@@ -38,7 +38,7 @@
       .map(race=>{
           const header=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
               <div class="race-date">#${raceNumberMap.get(race.id)} · ${window.Helpers.icon('calendar')}${race.date} – ${race.time||''} – ${race.rounds} Rd.</div>
-              ${window.isAdmin?`<button class="btn btn-danger btn-small" onclick="deleteRace(${race.id})">Löschen</button>`:''}
+              <span style="display:flex;gap:8px;">${race.details?`<button class="btn btn-small" onclick="window.Livecenter?.openDetails(${race.id})">Details</button>`:''}${window.isAdmin?`<button class="btn btn-danger btn-small" onclick="deleteRace(${race.id})">Löschen</button>`:''}</span>
           </div>`;
 
           const sortedRes=[...race.results].sort((a,b)=>a.position-b.position);

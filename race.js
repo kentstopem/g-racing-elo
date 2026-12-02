@@ -358,7 +358,7 @@
    * entries: [{ position, driverId, carId, carLaps? }], date: 'YYYY-MM-DD', time: 'HH:MM'
    * carLaps: [{ carId, laps }] Runden je Fahrzeug, wenn der Fahrer das Auto getauscht hat (→ results[i].carLaps)
    */
-  function saveRaceResult({ date, time, rounds, entries }){
+  function saveRaceResult({ date, time, rounds, entries, details=false }){
     const results=[];
     for(const e of entries){
       const driver=window.appData.drivers.find(d=>String(d.id)===String(e.driverId));
@@ -372,6 +372,7 @@
     }
     if(results.length<2) return { error:'Mindestens 2 Teilnehmer erforderlich' };
     const race={ id:Date.now(), date:new Date(date).toLocaleDateString('de-DE'), time, rounds, baseK:currentBaseK(), baseRounds:currentBaseRounds(), baseDrivers:currentBaseDrivers(), results };
+    if(details) race.details=true;   // Renndetails (Runden, Statistik) liegen in raceDetails/{id}
     const { kFactor, saved }=commitRace(race);
     return { race, kFactor, saved };
   }

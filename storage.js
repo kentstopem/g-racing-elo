@@ -19,6 +19,7 @@
   const tracksCol  = db.collection('tracks');
   const settingsCol = db.collection('settings');  // settings/race: Renneinstellungen
   const mediaCol   = db.collection('media');      // Bilder/Töne als Data-URL (nur bei Bedarf geladen)
+  const detailsCol = db.collection('raceDetails'); // Renndetails aus dem Livecenter (Runden, Statistik), nur bei Bedarf geladen
   const ALL_COLLECTIONS = { drivers: driversCol, cars: carsCol, races: racesCol, lapRecords: recordsCol, seasons: seasonsCol, tracks: tracksCol, settings: settingsCol, media: mediaCol };
   const mediaCache = new Map();
 
@@ -152,7 +153,11 @@
     deleteDriver   : (id) => driversCol.doc(String(id)).delete(),
     addCar         : (c) => carsCol.doc(String(c.id)).set(c),
     deleteCar      : (id) => carsCol.doc(String(id)).delete(),
-    deleteRace     : (id) => racesCol.doc(String(id)).delete()
+    deleteRace     : (id) => { detailsCol.doc(String(id)).delete().catch(() => {}); return racesCol.doc(String(id)).delete(); },
+
+    // Renndetails (Livecenter-Zusammenfassung): eigenes Dokument je Rennen, gelesen nur beim Tippen auf „Details“
+    saveRaceDetails : (id, data) => detailsCol.doc(String(id)).set(data),
+    async getRaceDetails (id) { const snap = await detailsCol.doc(String(id)).get(); return snap.exists ? snap.data() : null; }
   };
 
   // global verfügbar machen

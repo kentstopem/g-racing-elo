@@ -939,15 +939,58 @@
     const d = new Date(startWall || Date.now());   // Rennbeginn, nicht Speicherzeitpunkt
     const res = window.RaceUI.saveRaceResult({
       date: isoDate(d), time: d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }),
-      rounds: session.laps, entries: resultEntries()
+      rounds: session.laps, entries: resultEntries(), details: !!window.Storage?.saveRaceDetails
     });
     girpSaving = false;
     if (res.error) { window.Helpers.showToast?.(`Nicht gespeichert: ${res.error}`, { icon: 'alert' }); shellKey = ''; renderLive(); return; }
     girpDone = true; girpShown = preview;
+    saveDetails(res.race.id, preview);
     clearSnap();
     window.Helpers.showToast?.('Ergebnis in G!RP gespeichert');
     castFull = false; broadcast(true);
     shellKey = ''; renderLive();
+  }
+
+  // ---------- Renndetails: Zusammenfassung zum späteren Ansehen (Saison → Rennen → Details) ----------
+  /** Kompakter Stand des fertigen Rennens wie für die Zuschauer, dazu Zielreihenfolge, G!RP-Änderung und Quali-Zeiten */
+  function detailsBody (girp) {
+    const snap = session.snapshot(source.now());
+    const ids = new Set(snap.cars.map(c => c.driverId));
+    snap.opts.records = (snap.opts.records || []).filter(r => ids.has(r.driverId));
+    snap.opts.track = { id: snap.opts.track?.id, name: snap.opts.track?.name, minLapMs: snap.opts.track?.minLapMs, refLapMs: snap.opts.track?.refLapMs };
+    const r = x => (x == null ? x : Math.round(x));
+    snap.cars.forEach(c => {
+      c.pitLog = []; c.crossings = c.crossings.map(r); c.lapTimes = c.lapTimes.map(l => ({ ...l, ms: r(l.ms) }));
+      c.lastCross = r(c.lastCross); c.finishT = r(c.finishT); c.pitStandMs = r(c.pitStandMs); c.penaltyMs = r(c.penaltyMs);
+      c.fuel = Math.round(c.fuel * 10) / 10;
+    });
+    ['goT', 'redAt', 'endT'].forEach(k => { snap.state[k] = r(snap.state[k]); });
+    const q = Object.fromEntries(Object.entries(qualiBests).filter(([k]) => ids.has(k.split('|')[0]) || ids.has(Number(k.split('|')[0]))));
+    return { snap, resultOrder, girp: girp || null, qualiBests: q };
+  }
+  function saveDetails (raceId, girp) {
+    if (!window.Storage?.saveRaceDetails) return;
+    let data;
+    try { data = JSON.stringify(detailsBody(girp)); } catch (e) { console.warn('Renndetails', e); return; }
+    window.Storage.saveRaceDetails(raceId, { v: 1, at: Date.now(), data })
+      .catch(e => window.Helpers.showToast?.(`Renndetails nicht gespeichert: ${e.message}`, { icon: 'alert' }));
+  }
+  /** Gespeichertes Rennen nur zum Ansehen öffnen (wie Zuschauen, ohne Live-Verbindung) */
+  async function openDetails (raceId) {
+    if (session && source?.kind !== 'view') { window.Helpers.showToast?.('Erst die laufende Livecenter-Sitzung beenden'); return; }
+    let doc = null;
+    try { doc = await window.Storage?.getRaceDetails?.(raceId); } catch (e) { window.Helpers.showToast?.(`Details nicht geladen: ${e.message}`, { icon: 'alert' }); return; }
+    if (!doc?.data) { window.Helpers.showToast?.('Für dieses Rennen gibt es keine Details'); return; }
+    let x; try { x = JSON.parse(doc.data); } catch (e) { window.Helpers.showToast?.('Details sind beschädigt', { icon: 'alert' }); return; }
+    const race = (appData().races || []).find(rc => String(rc.id) === String(raceId));
+    open();
+    stopSession();
+    source = { kind: 'view', archive: true, label: race ? `${race.date}${race.time ? ` · ${race.time}` : ''}` : 'Archiv', now: () => performance.now(), close () {} };
+    view = 'live'; shellKey = ''; resTab = 'result';
+    session = window.RaceEngine.Session.restore(x.snap, source.now(), { live: true });
+    resultOrder = x.resultOrder || null; girpShown = x.girp || null; qualiBests = x.qualiBests || {};
+    redReason = ''; ticker = []; girpDone = true;
+    renderLive();
   }
 
   /** Quali bzw. Rennen mit denselben Fahrern, Autos und derselben Startaufstellung von vorn */
@@ -1594,9 +1637,9 @@
           <div class="lc-progress">${progress}</div>
           <div class="lc-flag ${flag[1]}">${flag[0]}</div>
           <div class="lc-clocks">${clockHtml}</div>
-          <div class="lc-trackrec">${trHtml}</div>
+          <div class="lc-trackrec">${source.archive ? "" : trHtml}</div>
           <div class="lc-actions">
-            ${source.kind === 'view' ? '<span class="lc-btn lc-viewing">Zuschauen</span>' : `<button class="lc-btn lc-ico ${voiceOn ? '' : 'off'}" data-act="voice" aria-pressed="${voiceOn}" title="Ton ${voiceOn ? 'an – antippen zum Ausschalten' : 'aus – antippen zum Einschalten'}" aria-label="Ton ${voiceOn ? 'an' : 'aus'}">${window.Helpers.icon(voiceOn ? 'volume' : 'volume-off')}</button>`}
+            ${source.kind === 'view' ? `<span class="lc-btn lc-viewing">${source.archive ? esc(source.label) : 'Zuschauen'}</span>` : `<button class="lc-btn lc-ico ${voiceOn ? '' : 'off'}" data-act="voice" aria-pressed="${voiceOn}" title="Ton ${voiceOn ? 'an – antippen zum Ausschalten' : 'aus – antippen zum Einschalten'}" aria-label="Ton ${voiceOn ? 'an' : 'aus'}">${window.Helpers.icon(voiceOn ? 'volume' : 'volume-off')}</button>`}
             ${canEdit() && source.kind !== 'view' ? `<button class="lc-btn lc-ico lc-cast ${cfg.broadcast ? 'on' : 'off'}" data-act="cast" aria-pressed="${cfg.broadcast}" title="Live-Übertragung für Zuschauer ${cfg.broadcast ? 'an – antippen zum Ausschalten' : 'aus – antippen zum Einschalten'}" aria-label="Live-Übertragung ${cfg.broadcast ? 'an' : 'aus'}">${window.Helpers.icon('cast')}</button>` : ''}
             ${canEdit() && source.kind === 'sim' ? `<button class="lc-btn ${simOpen ? 'on' : ''}" data-act="sim">Sim</button>` : ''}
             ${canEdit() && session.mode === 'practice' && ['green', 'red'].includes(phase) ? '<button class="lc-btn lc-yellow" data-act="reset">Zurücksetzen</button>' : ''}
@@ -1621,7 +1664,7 @@
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
     const act = b.dataset.act;
-    if (!canEdit() && !['close', 'voice', 'end', 'again', 'mode'].includes(act)) return;
+    if (!canEdit() && !['close', 'voice', 'end', 'again', 'mode', 'resTab'].includes(act)) return;   // Ergebnis-Reiter dürfen auch Zuschauer und das Archiv umschalten
     const ctrl = b.dataset.ctrl ? +b.dataset.ctrl : null;
     switch (act) {
       case 'close': close(); break;
@@ -1847,5 +1890,5 @@
     }
   }
 
-  window.Livecenter = { open, close, onClose: null, get session () { return session; } };
+  window.Livecenter = { open, close, openDetails, onClose: null, get session () { return session; } };
 })();
