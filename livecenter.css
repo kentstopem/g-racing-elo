@@ -861,9 +861,11 @@ html.lc-open .modal { z-index: 6000; }
 .lc-row .lc-best.w2 { font-size: min(26cqh, 2.35vw); }
 .has-fuel .lc-row .lc-status .lc-badge { font-size: min(18cqh, 1.4vw); }   /* schmalere Statusspalte mit Tank */
 
-/* Quali: zusätzliche Spalte „Aktuell“ (laufende Rundenzeit) zwischen Rd. und Letzte (Tristan 2.12.) */
-.is-quali .lc-head-row, .is-quali .lc-row { grid-template-columns: 5% 9% minmax(0, 1fr) 6% 12% 12% 11% 9% 9% 7%; }
-.is-quali.has-fuel .lc-head-row, .is-quali.has-fuel .lc-row { grid-template-columns: 5% 8% minmax(0, 1fr) 6% 11% 11% 10% 8% 10% 8% 6%; }
+/* Training/Quali: zusätzliche Spalte „Aktuell“ (laufende Rundenzeit) zwischen Rd. und Letzte (Tristan 2.12.) */
+.is-quali .lc-head-row, .is-quali .lc-row { grid-template-columns: 5% 9% minmax(0, 1fr) 8% 11% 12% 11% 9% 9% 7%; }
+.is-quali .lc-row .lc-laps { font-size: min(30cqh, 2.7vw); }
+.is-quali .lc-row .lc-laps.w3 { font-size: min(26cqh, 2.35vw); }
+.is-quali.has-fuel .lc-head-row, .is-quali.has-fuel .lc-row { grid-template-columns: 5% 8% minmax(0, 1fr) 8% 10% 11% 10% 8% 10% 8% 6%; }
 .is-quali .lc-head-row span:nth-child(8) { text-align: right; padding-right: 14px; }
 .lc-cur { font-size: min(30cqh, 2.7vw); font-variant-numeric: tabular-nums; color: var(--lc-accent); }
 .is-quali .lc-row .lc-last { font-size: min(30cqh, 2.7vw); }

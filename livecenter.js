@@ -1127,8 +1127,8 @@
   /** Rundenzahl; in jeder Session (Training, Quali, Rennen) läuft in der ersten Runde (nach der ersten Durchfahrt) stattdessen eine Stoppuhr */
   function lapsCell (s) {
     const c = session?.cars.get(s.ctrl);
-    // Quali hat eine eigene Spalte „Aktuell“ mit der laufenden Rundenzeit – dort bleibt hier die Rundenzahl
-    if (c && session.mode !== 'quali' && c.started && c.laps === 0 && !c.finished && !s.status && c.lastCross != null) {
+    // Training/Quali haben eine eigene Spalte „Aktuell“ mit der laufenden Rundenzeit – dort bleibt hier die Rundenzahl
+    if (c && session.mode === 'race' && c.started && c.laps === 0 && !c.finished && !s.status && c.lastCross != null) {
       const tNow = session.phase === 'green' ? source.now() : (session.redAt ?? session.endT ?? source.now());
       return `<div class="lc-num lc-laps lc-watch${s.noSignal ? ' lc-nosignal' : ''}">${sec1(Math.max(0, tNow - c.lastCross - (c.pausedMs || 0)))}</div>`;
     }
@@ -1276,7 +1276,7 @@
       const out = s.status === 'dq' ? 'DQ' : s.status === 'dnf' ? 'DNF' : '';
       const cls = ['lc-row', flash && 'flash', (s.finished || s.done || out) && 'done', menuCtrl === s.ctrl && 'menu', s.servingPenalty && 'serving', s.inPit && 'inpit', out && 'out'].filter(Boolean).join(' ');
       const common = `<div class="lc-pos"><span>${out ? '–' : s.pos}</span></div>${carCell(s.carId, img)}<div class="lc-who"><b>${who(s.driverId)}</b></div>
-        ${lapsCell(s)}${session.mode === 'quali' ? curCell(s) : ''}
+        ${lapsCell(s)}${!race ? curCell(s) : ''}
         <div class="lc-num lc-last ${s.lastInterrupted ? 'int' : ''} ${s.last >= 9999.5 ? 'w2' : ''}">${fmt(s.last)}</div>
         <div class="lc-num lc-best ${bestCls} ${s.best >= 9999.5 ? 'w2' : ''}">${fmt(s.best)}</div>
         <div class="lc-num lc-gap">${out ? '' : fmtGap(s)}</div>`;
@@ -1665,9 +1665,9 @@
     const scrolled = SCROLLERS.map(sel => root.querySelector(sel)?.scrollTop || 0);
     const head = race
       ? '<span>Pos</span><span>Auto</span><span>Fahrer</span><span>Rd.</span><span>Letzte</span><span>Beste</span><span>Abstand</span><span>Tank</span><span>Box</span><span>Strafe</span>'
-      : `<span>Pos</span><span>Auto</span><span>Fahrer</span><span>Rd.</span>${session.mode === 'quali' ? '<span>Aktuell</span>' : ''}<span>Letzte</span><span>Beste</span><span>Abstand</span>${session.fuelOn ? '<span>Tank</span>' : ''}<span title="Persönliche Bestzeit auf dieser Strecke">PB</span><span></span>`;
+      : `<span>Pos</span><span>Auto</span><span>Fahrer</span><span>Rd.</span><span>Aktuell</span><span>Letzte</span><span>Beste</span><span>Abstand</span>${session.fuelOn ? '<span>Tank</span>' : ''}<span title="Persönliche Bestzeit auf dieser Strecke">PB</span><span></span>`;
     root.innerHTML = `
-      <div class="lc-live ${race ? 'is-race' : 'is-free'}${!race && session.fuelOn ? ' has-fuel' : ''}${session.mode === 'quali' ? ' is-quali' : ''} phase-${phase} rows-${st.length}">
+      <div class="lc-live ${race ? 'is-race' : 'is-free'}${!race && session.fuelOn ? ' has-fuel' : ''}${!race ? ' is-quali' : ''} phase-${phase} rows-${st.length}">
         <header class="lc-top">
           <div class="lc-brand">${MODE_LABEL[session.mode]}</div>
           <div class="lc-progress">${progress}</div>
