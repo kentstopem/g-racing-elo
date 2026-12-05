@@ -393,7 +393,8 @@
 
     /**
      * Auswertung nach dem Event: Position nach jeder Runde (Reihenfolge der Durchfahrten),
-     * Führungsrunden, Durchschnittsrunde (ohne unterbrochene Runden) und alle Runden je Fahrer.
+     * Führungsrunden, Durchschnittsrunde (Fahrzeit ÷ Runden: alle Runden inkl. Box, Rote Flagge, Autotausch; Zeit bei Rot zählt nicht) und alle Runden je Fahrer.
+     * Der Ø ist reine Anzeige und hat keinen Einfluss auf die Wertung/Reihenfolge.
      */
     stats () {
       const cars = [...this.cars.values()];
@@ -401,8 +402,8 @@
       const positions = {}, leadLaps = {}, avgMs = {}, laps = {};
       for (const c of cars) {
         positions[c.ctrl] = []; leadLaps[c.ctrl] = 0;
-        const clean = c.lapTimes.filter(l => !l.interrupted);
-        avgMs[c.ctrl] = clean.length ? clean.reduce((a, l) => a + l.ms, 0) / clean.length : null;
+        // Ø über die Fahrzeit: alle Runden zählen (Tristan 6.12.)
+        avgMs[c.ctrl] = c.lapTimes.length ? c.lapTimes.reduce((a, l) => a + l.ms, 0) / c.lapTimes.length : null;
         laps[c.ctrl] = c.lapTimes.map(l => ({ ...l }));
       }
       for (let n = 1; n <= maxLaps; n++) {

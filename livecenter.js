@@ -1192,7 +1192,7 @@
         ${race ? `<td>${fmt(q(s) ?? null)}</td>` : ''}
         <td>${s.laps}</td>${race ? `<td>${s.pitStops}</td><td>${s.penaltyTotalSec ? `${sec1(s.penaltyTotalSec * 1000)} s` : '–'}</td>` : ''}<td>${gapCell(s)}</td></tr>`).join('')}</tbody>
     </table></div>
-    <p class="lc-note">Ø ohne unterbrochene Runden (Rote Flagge, Fahrzeugwechsel).${race ? ' Strafen: Summe aller vergebenen Strafen, abzüglich Gutschriften.' : ''}${race && !Object.keys(qualiBests).length ? ' Quali-Zeiten gibt es, wenn das Rennen direkt aus dem Qualifying gestartet wurde.' : ''}</p>`;
+    <p class="lc-note">Ø = Fahrzeit geteilt durch Runden, inkl. Boxenstopps und abgesessener Strafen; die Zeit bei Roter Flagge wird nicht mitgerechnet.${race ? ' Strafen: Summe aller vergebenen Strafen, abzüglich Gutschriften.' : ''}${race && !Object.keys(qualiBests).length ? ' Quali-Zeiten gibt es, wenn das Rennen direkt aus dem Qualifying gestartet wurde.' : ''}</p>`;
   }
 
   /** Alle Runden aller Fahrer: Zeile je Runde, schnellste markiert, Boxenstopp markiert */

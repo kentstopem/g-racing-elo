@@ -315,6 +315,7 @@ test('Statistik: Positionen je Runde, Führungsrunden, Durchschnitt, Boxenrunde'
   assert.equal(st.leadLaps[2], 3);
   assert.equal(st.laps[1][1].pit, true);
   assert.equal(Math.round(st.avgMs[2]), Math.round((6700 + 6800 + 6900) / 3));
+  assert.equal(Math.round(st.avgMs[1]), Math.round((7000 + 8500 + 7000) / 3));   // Boxenrunde zählt zum Ø (Fahrzeit ÷ Runden)
 });
 
 test('Gutschrift: nur von offener Strafe, in 5-s-Schritten, nie unter 0', () => {
