@@ -885,3 +885,12 @@ html.lc-open .modal { z-index: 6000; }
   .is-quali.has-fuel .lc-head-row span:nth-child(8) { display: block; }
   .is-quali.has-fuel .lc-head-row span:nth-child(9) { display: none; }
 }
+
+/* Startampel als Leiste über der Renntabelle, Renntabelle unter der Strafentabelle (Tristan 05.12.) */
+.lc-lights-band { display: flex; align-items: center; justify-content: center; gap: 3vw; padding: 1vh 20px; }
+.lc-lights-band .lc-lamps { gap: 2.4vw; padding: 1.4vh 2.4vw; border-radius: 18px; }
+.lc-lights-band .lc-lamps i { width: 9vh; height: 9vh; }
+.lc-lights-band.go .lc-lamps i { background: radial-gradient(circle at 40% 35%, #B9FFC9, #22E05F 45%, #0A8A33); box-shadow: 0 0 30px rgba(40,230,100,.8); }
+.lc-lights-band .lc-go { font-size: 9vh; color: #22E05F; }
+.lc-red-table { align-self: stretch; flex: none; margin-top: 1vh; background: rgba(0,0,0,.35); border-radius: 12px; color: #fff; text-align: initial; }
+.lc-red-table .lc-table th { background: rgba(0,0,0,.5); color: rgba(255,255,255,.8); }

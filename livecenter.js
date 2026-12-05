@@ -21,7 +21,8 @@
   let cfg = loadCfg();
   let ticker = [];
   let lapFlash = {};
-  let overlay = null;          // { kind: 'go' | 'resume', until }
+  let overlay = null;          // { kind: 'go' | 'resume', until } (go: from = ab wann „LOS!“ angezeigt wird)
+  let lightsAt = 0, lightsGap = 1000;   // Abstand der Ampelschritte (Anzeige läuft einen Schritt hinter dem Ton her)
   let simOpen = false;
   let carPick = null;
   let liveCarPick = null;      // Training/Quali: Fahrzeug-Galerie für diesen Regler (statt Dropdown, Tristan 29.11.)
@@ -1058,11 +1059,20 @@
   function onEngine (type, d) {
     const name = d?.driverId != null ? driverName(d.driverId) : '';
     switch (type) {
-      case 'lights': say(type, `count_${6 - d.step}`); break;
+      case 'lights': {
+        say(type, `count_${6 - d.step}`);
+        const tNow = performance.now();
+        if (lightsAt && tNow - lightsAt > 300 && tNow - lightsAt < 2500) lightsGap = tNow - lightsAt;
+        lightsAt = tNow;
+        break;
+      }
       case 'go':
         say(type, 'count_go');
         if (!d.restart && startWall == null) startWall = Date.now();
-        if (session.mode === 'race') overlay = { kind: 'go', until: performance.now() + 1400 };
+        // Ton läuft eine CU-Stufe früher (Bluetooth/Ton-Verzögerung), die Anzeige soll zur echten Ampel passen:
+        // „LOS!“ erst einen Ampelschritt später zeigen (Tristan 05.12.)
+        lightsAt = 0;
+        if (session.mode === 'race') { const from = performance.now() + Math.min(1500, Math.max(500, lightsGap)); overlay = { kind: 'go', from, until: from + 1400 }; }
         else if (d.restart) note(null, 'Strecke wieder frei');
         session.lightsRunning = false;
         break;
@@ -1288,7 +1298,7 @@
     }).join('');
 
     const lightsHtml = (() => {
-      if (overlay && now < overlay.until && overlay.kind === 'go') return `<div class="lc-lights go"><div class="lc-lamps">${'<i></i>'.repeat(5)}</div><div class="lc-go">LOS!</div></div>`;
+      if (overlay && now < overlay.until && overlay.kind === 'go') return '';   // Ampel-Leiste über der Tabelle (bandHtml)
       // Startaufstellung mit Tank (vor dem Start alle 100 %, nach Roter Flagge der echte Stand)
       const gridHtml = `<div class="lc-grid-list">${st.map(s => `<span style="${ctrlStyle(s.ctrl)}"><i></i>${who(s.driverId)}${session.fuelOn && !s.status ? `<span class="lc-fuel lc-grid-fuel ${fuelClass(s)}"><i style="width:${s.fuel.toFixed(1)}%"></i><span>${s.fuelEmpty ? 'leer' : Math.round(s.fuel) + ' %'}</span></span>` : ''}</span>`).join('')}</div>`;
       if (overlay && now < overlay.until && overlay.kind === 'resume') return `<div class="lc-lights"><div class="lc-go">Weiter geht's!</div>${gridHtml}</div>`;
@@ -1316,6 +1326,7 @@
           </div>
         </div>`;
       }
+      if (!ready) return '';   // Countdown läuft: Ampel als Leiste über der Renntabelle (bandHtml)
       return `<div class="lc-lights">
         <div class="lc-lamps">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= lit ? 'on' : ''}"></i>`).join('')}</div>
         ${ready && !canEdit() ? '<p class="lc-note">Start nur mit Admin-Anmeldung</p>' : ''}
@@ -1323,6 +1334,31 @@
         ${ready && canEdit() ? `<button class="lc-btn lc-primary lc-big" data-act="lights">${session.restarts ? 'Weiter geht\'s' : 'Rennen starten'}</button>` : ''}
       </div>`;
     })();
+
+    // Startampel als Leiste über der Renntabelle (Tristan 05.12.): Lampen einen Schritt hinter dem Ton, damit sie zur CU passen
+    const goWait = overlay?.kind === 'go' && now < overlay.until && overlay.from && now < overlay.from;
+    const bandHtml = (() => {
+      if (overlay?.kind === 'go' && now < overlay.until) {
+        return goWait
+          ? `<div class="lc-lights-band"><div class="lc-lamps">${'<i class="on"></i>'.repeat(5)}</div></div>`
+          : `<div class="lc-lights-band go"><div class="lc-lamps">${'<i></i>'.repeat(5)}</div><div class="lc-go">LOS!</div></div>`;
+      }
+      if (phase !== 'lights' || !session.lightsRunning) return '';
+      const vis = Math.max(0, session.lights - 1);
+      return `<div class="lc-lights-band"><div class="lc-lamps">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= vis ? 'on' : ''}"></i>`).join('')}</div></div>`;
+    })();
+
+    // Rote Flagge im Rennen: komplette Renntabelle unter der Strafentabelle (Tristan 05.12.)
+    const redTableHtml = phase !== 'red' || !race ? '' : `<div class="lc-table-wrap lc-red-table"><table class="lc-table">
+      <thead><tr><th>Pos</th><th class="l">Fahrer</th><th>Auto</th><th>Rd.</th><th>Letzte</th><th>Beste</th><th>Abstand</th>${session.fuelOn ? '<th>Tank</th>' : ''}<th>Stopps</th><th>Strafe</th></tr></thead>
+      <tbody>${st.map(s => `<tr class="${s.status ? 'out' : ''}">
+        <td class="c"><b>${s.status ? (s.status === 'dq' ? 'DQL' : 'DNF') : s.pos}</b></td><td class="l">${swatchName(s)}</td>
+        <td class="c lc-table-car">${carImg(s.carId) ? `<img src="${carImg(s.carId)}" alt="${esc(carName(s.carId))}">` : esc(carName(s.carId))}</td>
+        <td>${s.laps}</td><td>${fmt(s.last)}</td><td>${fmt(s.best)}</td>
+        <td>${s.status ? '' : s.pos === 1 ? (s.finished ? 'Ziel' : '') : fmtGap(s)}</td>
+        ${session.fuelOn ? `<td>${s.status ? '' : s.fuelEmpty ? 'leer' : Math.round(s.fuel) + ' %'}</td>` : ''}
+        <td>${s.pitStops}</td><td>${s.penaltySec ? `offen ${sec1(s.penaltySec * 1000)} s` : '–'}</td></tr>`).join('')}</tbody>
+    </table></div>`;
 
     // Rote Flagge: im Rennen sofort der Strafendialog. Keiner, einer oder mehrere Fahrer – je eine eigene Strafe.
     const redHtml = phase !== 'red' ? '' : race ? `<div class="lc-red lc-red-pen">
@@ -1361,6 +1397,7 @@
           <button class="lc-btn lc-ghost" data-act="restart">${restartArmed ? 'Wirklich neu starten?' : restartLabel()}</button>
           <button class="lc-btn lc-ghost" data-act="finish">Beenden</button>
         </div>` : ''}
+        ${redTableHtml}
       </div>` : `<div class="lc-red">
         <div class="lc-red-title">ROTE FLAGGE</div>
         <p>${redReason === 'short' ? 'Kurzschluss – Strom ist aus.' : redReason === 'crash' ? 'Verbindung war weg – Sitzung wiederhergestellt.' : 'Unterbrochen.'} Fahrzeuge wieder einsetzen.</p>
@@ -1609,7 +1646,7 @@
     const tickHtml = stale + cuWarn + cuDiag + tick || `<span class="lc-tick muted">${!canEdit() ? 'Eingaben nur mit Admin-Anmeldung.' : race ? 'Fahrer antippen für Strafe, Ausfall oder Disqualifikation.' : 'Fahrer antippen für Fahrzeug und Tuning.'}</span>`;
 
     // Nur neu aufbauen, wenn sich Knöpfe/Overlays ändern – sonst gehen Fingertipps während des Neuzeichnens verloren
-    const overlayOn = overlay && now < overlay.until ? overlay.kind : '';
+    const overlayOn = overlay && now < overlay.until ? overlay.kind + (overlay.from && now < overlay.from ? 'w' : '') : '';
     const menuCar = menuCtrl != null ? session.cars.get(menuCtrl) : null;
     const key = [canEdit(), phase, session.leaderFinished, simOpen, menuCtrl, liveCarPick, JSON.stringify(addPanel), dmgPanel ? `${dmgPanel.ctrl}${dmgPanel.type}${dmgPanel.step}${dmgPanel.carId}${dmgPanel.critical}` : '', menuCar?.carId, session.cars.size, menuCar ? `${menuCar.penaltyMs}${menuCar.status}` : '', voiceOn, overlayOn,
       session.lights, session.lightsRunning, endArmed, restartArmed, [...redSwapped].join(), [...redTuneWait].join(), redBound, source.want, noScoreArmed, cfg.broadcast, source.speed, st.length, session.restarts, redReason, JSON.stringify(redPen), cfg.raceLaps, (resultOrder || []).join(), [...recPick].join(), recState, girpDone, girpSaving, resTab,
@@ -1646,6 +1683,7 @@
             ${source.kind === 'view' ? '<button class="lc-btn lc-ghost" data-act="close">Schließen</button>' : phase === 'finished' ? '' : '<button class="lc-btn lc-ghost" data-act="end">Hauptmenü</button>'}
           </div>
         </header>
+        ${bandHtml}
         <div class="lc-head-row">${head}</div>
         <div class="lc-board">${rows}</div>
         ${canEdit() && session.mode === 'practice' && ['green', 'red'].includes(phase) ? `<div class="lc-addbar">
