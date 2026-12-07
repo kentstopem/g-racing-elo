@@ -889,3 +889,8 @@ label[for="drvPron"] .ic { width: 17px; height: 17px; vertical-align: -0.2em; ma
 /* Setup > Fahrzeuge: Autobild vorne in der Zeile */
 #carsList .car-row-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
 #carsList .car-row-txt { min-width: 0; }
+
+/* Saison › Rennen: Karte mit Renndetails ist antippbar */
+.race-history-item.is-clickable { cursor: pointer; transition: background .15s, border-color .15s; }
+.race-history-item.is-clickable:hover { background: var(--iu-light-grey); }
+.race-next { flex: none; width: 10px; height: 10px; border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: rotate(-45deg); margin: 0 6px 0 4px; }

@@ -141,7 +141,7 @@ function renderChart(mode){
 }
 
 function openEloModal(type,id){
-    currentEntityType=type;currentEntityId=id;currentChartType='elo';
+    currentEntityType=type;currentEntityId=id;currentChartType='details';   // öffnet mit „Details“
     const modal=document.getElementById('eloModal');
     const titleEl=document.getElementById('eloModalTitle');
     if(!modal||!titleEl) return;
@@ -152,13 +152,12 @@ function openEloModal(type,id){
       const c=appData.cars.find(x=>x.id==id);if(!c){showToast('Fahrzeug nicht gefunden');return;}
       titleEl.textContent=`${c.name}`;
     }
-    renderChart('elo');
     const eloBtn=document.getElementById('modeEloBtn');
     const posBtn=document.getElementById('modePosBtn');
     const detBtn=document.getElementById('modeDetailsBtn');
-    eloBtn?.classList.add('active');
+    eloBtn?.classList.remove('active');
     posBtn?.classList.remove('active');
-    detBtn?.classList.remove('active');
+    detBtn?.classList.add('active');
     renderView();
     modal.classList.remove('hidden');
 }

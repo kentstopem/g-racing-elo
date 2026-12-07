@@ -38,7 +38,7 @@
       .map(race=>{
           const header=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
               <div class="race-date">#${raceNumberMap.get(race.id)} · ${window.Helpers.icon('calendar')}${race.date} – ${race.time||''} – ${race.rounds} Rd.</div>
-              <span style="display:flex;gap:8px;">${race.details?`<button class="btn btn-small" onclick="window.Livecenter?.openDetails(${race.id})">Details</button>`:''}${window.isAdmin?`<button class="btn btn-danger btn-small" onclick="deleteRace(${race.id})">Löschen</button>`:''}</span>
+              <span style="display:flex;gap:8px;align-items:center;">${window.isAdmin?`<button class="btn btn-danger btn-small" onclick="event.stopPropagation();deleteRace(${race.id})">Löschen</button>`:''}${race.details?'<span class="race-next" aria-hidden="true"></span>':''}</span>
           </div>`;
 
           const sortedRes=[...race.results].sort((a,b)=>a.position-b.position);
@@ -60,7 +60,9 @@
                       </tr>
                     </tbody>`;
           }).join('');
-          return `<div class="race-history-item"><table class="race-table"><tbody>${header}</tbody></table><table class="race-table">${rows}</table></div>`;
+          // Mit Renndetails (Livecenter): ganze Karte antippbar
+          const click=race.details?` is-clickable" role="button" tabindex="0" onclick="window.Livecenter?.openDetails(${race.id})" onkeydown="if(event.key==='Enter')this.click()`:'';
+          return `<div class="race-history-item${click}"><table class="race-table"><tbody>${header}</tbody></table><table class="race-table">${rows}</table></div>`;
       }).join('');
   }
 
