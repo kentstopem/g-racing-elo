@@ -3,53 +3,28 @@
   const deDate=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');return m?`${m[3]}.${m[2]}.${m[1]}`:(d||'');};
   const db=firebase.firestore();
   const RECORD_COLL='lapRecords';
-  let currentMode='drivers'; // 'drivers' | 'cars'
+  let currentMode='all'; // 'all' | 'driver' | 'car' – Schalter wie in der Livecenter-Rekordübersicht (Tristan 07.12.)
 
-  const headRow=document.getElementById('recordsHead');
-  const tbody=document.getElementById('recordsBody');
-  const podiumDiv=document.getElementById('recordPodium');
+  const viewDiv=document.getElementById('recordsView');
   const formDiv=document.getElementById('recordForm');
-  const subNav=document.getElementById('recordSubNav');
 
   // Rekorde kommen per Live-Listener aus appData.lapRecords (siehe app.js/storage.js)
-  function loadRecords(){
+  function renderView(){
+    if(!viewDiv) return;
     const all=window.recordsInView?.()||window.appData.lapRecords||[];
-    // Aggregieren je nach Ansicht
-    const map={};
-    all.forEach(rec=>{
-      const key=currentMode==='drivers'? rec.driverId: rec.carId;
-      if(!map[key]||rec.time<map[key].time){ map[key]=rec; }
-    });
-    window.appData.recordData=Object.values(map);
-  }
-
-  function renderHeader(){
-    if(!headRow) return;
-    headRow.innerHTML= currentMode==='drivers'
-      ?'<th>#</th><th>Fahrer</th><th>Bestzeit</th><th>Datum</th><th>Fahrzeug</th>'
-      :'<th>#</th><th>Fahrzeug</th><th>Bestzeit</th><th>Datum</th><th>Fahrer</th>';
-
-    const hdr=document.getElementById('recordsHeader');
-    if(hdr){hdr.innerHTML=window.Helpers.icon('medal')+(currentMode==='drivers'?'Fahrer-Rekorde':'Fahrzeug-Rekorde');}
+    const t=window.Seasons?.track?.(window.Seasons?.viewTrackId?.());
+    const title='Rekorde'+(t?.name?` · ${t.name}`:'');
+    viewDiv.innerHTML=window.Livecenter?.recordsView?.(all,currentMode,title)||'';
   }
 
   function renderForm(){
     if(!formDiv) return;
-    if(currentMode==='drivers'){
-      formDiv.innerHTML=`
-        <div class="form-group"><label>Fahrer:</label><select id="recDriverSel"></select></div>
-        <div class="form-group"><label>Fahrzeug:</label><select id="recCarSel"></select></div>
-        <div class="form-group"><label>Bestzeit (Sekunden):</label><input type="number" id="recTime" step="0.001" min="0"></div>
-        <div class="form-group"><label>Datum:</label><input type="date" id="recDate"></div>
-        <button class="btn btn-primary" id="saveRecordBtn">Speichern</button>`;
-    }else{
-      formDiv.innerHTML=`
-        <div class="form-group"><label>Fahrzeug:</label><select id="recCarSel"></select></div>
-        <div class="form-group"><label>Fahrer:</label><select id="recDriverSel"></select></div>
-        <div class="form-group"><label>Bestzeit (Sekunden):</label><input type="number" id="recTime" step="0.001" min="0"></div>
-        <div class="form-group"><label>Datum:</label><input type="date" id="recDate"></div>
-        <button class="btn btn-primary" id="saveRecordBtn">Speichern</button>`;
-    }
+    formDiv.innerHTML=`
+      <div class="form-group"><label>Fahrer:</label><select id="recDriverSel"></select></div>
+      <div class="form-group"><label>Fahrzeug:</label><select id="recCarSel"></select></div>
+      <div class="form-group"><label>Bestzeit (Sekunden):</label><input type="number" id="recTime" step="0.001" min="0"></div>
+      <div class="form-group"><label>Datum:</label><input type="date" id="recDate"></div>
+      <button class="btn btn-primary" id="saveRecordBtn">Speichern</button>`;
     fillDropdowns();
     document.getElementById('saveRecordBtn')?.addEventListener('click',saveRecord);
   }
@@ -59,36 +34,6 @@
     const drvSel=document.getElementById('recDriverSel');
     if(carSel) carSel.innerHTML='<option value="">— wählen —</option>'+[...window.appData.cars].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
     if(drvSel) drvSel.innerHTML='<option value="">— wählen —</option>'+[...window.appData.drivers].sort((a,b)=>a.name.localeCompare(b.name)).map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
-  }
-
-  function renderPodium(sorted){
-    if(!podiumDiv) return;
-    const show=sorted.length>=3;
-    if(show){
-      const classes=['first','second','third'];
-      
-      podiumDiv.innerHTML=sorted.slice(0,3).map((rec,idx)=>{
-        const mainName=currentMode==='drivers'
-          ? window.appData.drivers.find(d=>d.id===rec.driverId)?.name||'?'
-          : window.appData.cars.find(c=>c.id===rec.carId)?.name||'?';
-        return `<div class="podium-item ${classes[idx]}"><div class="podium-position">${idx+1}</div><div class="podium-name">${mainName}</div><div class="podium-elo">${rec.time.toFixed(3)} s</div></div>`;
-      }).join('');
-    }
-    podiumDiv.classList.toggle('hidden',!show);
-  }
-
-  function renderTable(){
-    if(!tbody||!window.appData.recordData) return;
-    const sorted=[...window.appData.recordData].sort((a,b)=>a.time-b.time);
-    renderPodium(sorted);
-    const rows=sorted.map((rec,idx)=>{
-      const car = window.appData.cars.find(c=>c.id===rec.carId)?.name||'?';
-      const drv = window.appData.drivers.find(d=>d.id===rec.driverId)?.name||'?';
-      return currentMode==='drivers'
-        ?`<tr><td>${idx+1}</td><td>${drv}</td><td>${rec.time.toFixed(3)} s</td><td>${deDate(rec.date)}</td><td>${car}</td></tr>`
-        :`<tr><td>${idx+1}</td><td>${car}</td><td>${rec.time.toFixed(3)} s</td><td>${deDate(rec.date)}</td><td>${drv}</td></tr>`;
-    });
-    tbody.innerHTML=rows.join('');
   }
 
   // Rekord speichern bzw. verbessern (auch von der Live-Zeitnahme genutzt).
@@ -123,54 +68,28 @@
     // Anzeige aktualisiert der Live-Listener
   }
 
-  function switchMode(mode){
-    if(currentMode===mode) return;
-    currentMode=mode;
-    subNav.querySelectorAll('.sub-tab').forEach(btn=>btn.classList.toggle('active',btn.getAttribute('data-record')===mode));
-    initWorkflow();
-  }
-
-  // Modus wechseln: Kopf, Formular und Tabelle neu aufbauen
-  function initWorkflow(){
-    renderHeader();
-    renderForm();
-    reload();
-  }
-
-  // Nur Tabelle/Podium aktualisieren (Formulareingaben bleiben erhalten)
+  // Nur Ansicht aktualisieren (Formulareingaben bleiben erhalten)
   function reload(){
     if(formDiv && !document.getElementById('saveRecordBtn')) renderForm();
-    loadRecords();
-    renderTable();
+    renderView();
   }
 
+  const visible=()=>!!viewDiv&&viewDiv.offsetParent!==null;
+  const idOf=v=>(v===''||isNaN(+v))?v:+v;
+
   function init(){
-    if(subNav){
-      subNav.addEventListener('click',e=>{
-        if(e.target.matches('.sub-tab')) switchMode(e.target.getAttribute('data-record'));
-      });
-    }
-    const tableClickHandler=(e)=>{
-      const tr=e.target.closest('tr'); if(!tr) return;
-      const idx=[...tbody.children].indexOf(tr);
-      const sorted=[...window.appData.recordData].sort((a,b)=>a.time-b.time);
-      const rec=sorted[idx]; if(!rec) return;
-      if(currentMode==='drivers'){ window.openEloModal?.('driver',rec.driverId); }
-      else{ window.openEloModal?.('car',rec.carId); }
-    };
-
-    const podiumClickHandler=(e)=>{
-      const item=e.target.closest('.podium-item'); if(!item) return;
-      const idx=[...podiumDiv.querySelectorAll('.podium-item')].indexOf(item);
-      const sorted=[...window.appData.recordData].sort((a,b)=>a.time-b.time);
-      const rec=sorted[idx]; if(!rec) return;
-      if(currentMode==='drivers'){ window.openEloModal?.('driver',rec.driverId); }
-      else{ window.openEloModal?.('car',rec.carId); }
-    };
-
-    tbody?.addEventListener('click',tableClickHandler);
-    podiumDiv?.addEventListener('click',podiumClickHandler);
-    initWorkflow();
+    viewDiv?.addEventListener('click',e=>{
+      const seg=e.target.closest('[data-act=pageRecKind]');
+      if(seg){ currentMode=seg.dataset.k; renderView(); return; }
+      const tile=e.target.closest('.lc-rl-slot'); if(!tile) return;
+      if(currentMode==='car') window.openEloModal?.('car',idOf(tile.dataset.car));
+      else window.openEloModal?.('driver',idOf(tile.dataset.driver));
+    });
+    // Fahrzeugbilder laden nach und nach → Ansicht neu zeichnen
+    let raf=0;
+    window.addEventListener('grp:carimg',()=>{ if(visible()&&!raf) raf=requestAnimationFrame(()=>{raf=0;renderView();}); });
+    renderForm();
+    reload();
   }
 
   document.addEventListener('DOMContentLoaded',init);

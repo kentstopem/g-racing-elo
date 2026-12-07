@@ -90,12 +90,6 @@
             <button class="sub-tab" data-setup="tracks"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Strecken</button>
             <button class="sub-tab" data-setup="seasons"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Saisons</button>
         </div>
-        <!-- Sub navigation for Records -->
-        <div id="recordSubNav" class="sub-nav hidden">
-            <button class="sub-tab active" data-record="drivers"><svg class="ic" aria-hidden="true"><use href="#i-driver"/></svg>Fahrer</button>
-            <button class="sub-tab" data-record="cars"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg>Fahrzeuge</button>
-        </div>
-        
         <!-- Fahrer Section -->
         <div id="drivers" class="section">
             <h2><svg class="ic" aria-hidden="true"><use href="#i-driver"/></svg>Fahrer verwalten</h2>
@@ -207,14 +201,7 @@
 
         <!-- Rekorde Section -->
         <div id="records" class="section">
-            <div id="recordsHeader" class="ranking-header"><svg class="ic" aria-hidden="true"><use href="#i-medal"/></svg>Fahrzeug-Rekorde</div>
-
-            <div id="recordPodium" class="podium"></div>
-
-            <table class="record-table">
-                <thead><tr id="recordsHead"></tr></thead>
-                <tbody id="recordsBody"></tbody>
-            </table>
+            <div id="recordsView"><!-- Kacheln wie im Livecenter, records.js --></div>
 
             <div id="recordForm" class="card admin-only" style="margin-top:20px;"><!-- wird von records.js aufgebaut --></div>
         </div>

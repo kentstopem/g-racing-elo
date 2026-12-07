@@ -506,10 +506,8 @@ function showSection(sectionName) {
         window.StatsUI?.reload();
     } else if (sectionName==='records'){
         if(window.RecordsUI?.reload) window.RecordsUI.reload();
-        document.getElementById('recordSubNav').classList.remove('hidden');
     } else {
         document.getElementById('rankSubNav').classList.add('hidden');
-        document.getElementById('recordSubNav').classList.add('hidden');
     }
 }
 

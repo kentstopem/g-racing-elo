@@ -28,6 +28,7 @@
   let liveCarPick = null;      // Training/Quali: Fahrzeug-Galerie für diesen Regler (statt Dropdown, Tristan 29.11.)
   let showLocked = false;   // Fahrzeugwahl: Autos mit kritischem Schaden einblenden (Tristan 28.11.)
   let recView = false;         // Rekord-Übersicht in der Vorbereitung offen
+  let recKind = 'all';         // Rekord-Übersicht: all = Paarungen | driver = je Fahrer | car = je Fahrzeug (Tristan 07.12.)
   let drvPick = null;          // Vorbereitung: Regler, für den die Fahrerauswahl offen ist
   let lastSwipe = 0;           // nach einem Wisch kein „Klick“ aufs Autobild auswerten         // Vorbereitung: Regler, für den die Fahrzeugauswahl (Galerie) offen ist
   let addPanel = null;         // Training: { ctrl, driverId, carId } – Fahrer dazunehmen
@@ -826,30 +827,45 @@
    * Rekord-Übersicht als Overlay in der Vorbereitung (Tristan 23.11.): alle Paarungen Fahrer × Fahrzeug dieser Strecke
    * (ein Rekord je Paarung), nach Zeit sortiert, Kacheln versetzt wie in der Startaufstellung, höchstens 100 Einträge.
    */
-  function recordsHtml () {
-    const tid = trackId();
-    const all = (appData().lapRecords || []).filter(r => !tid || window.Seasons?.trackOfRecord?.(r) === tid);
+  /** Rekord-Übersicht (Tristan 23.11./07.12.): gestaffelte Kacheln, Schalter Alle | Fahrer | Fahrzeuge.
+   *  Auch in Saison › Rekorde genutzt (window.Livecenter.recordsView). act = data-act des Schalters. */
+  function recordsBody (all, kind, act = 'recKind') {
     const best = new Map();
-    for (const r of all) { const k = `${r.driverId}|${r.carId}`, b = best.get(k); if (!b || r.time < b.time) best.set(k, r); }
+    const key = r => kind === 'driver' ? `${r.driverId}` : kind === 'car' ? `${r.carId}` : `${r.driverId}|${r.carId}`;
+    for (const r of all) { const k = key(r), b = best.get(k); if (!b || r.time < b.time) best.set(k, r); }
     const list = [...best.values()].sort((a, b) => a.time - b.time).slice(0, 100);
-    const when = recWhen;
     const tile = (r, i) => {
       const img = r.carId != null ? carImg(r.carId) : null;
-      const main = driverName(r.driverId), sub = carName(r.carId);
-      return `<div class="lc-rl-slot ${i % 2 ? 'r' : ''} ${i < 3 ? `p${i + 1}` : ''}">
+      const main = kind === 'car' ? carName(r.carId) : driverName(r.driverId), sub = kind === 'car' ? driverName(r.driverId) : carName(r.carId);
+      return `<div class="lc-rl-slot ${i % 2 ? 'r' : ''} ${i < 3 ? `p${i + 1}` : ''}" data-driver="${esc(String(r.driverId))}" data-car="${esc(String(r.carId))}">
         <div class="lc-rl-top"><span class="lc-rl-pos">${i + 1}</span><b class="lc-rl-main">${esc(main)}</b></div>
         <div class="lc-rl-img">${img ? `<img src="${img}" alt="">` : ''}</div>
         <div class="lc-rl-sub">${esc(sub)}</div>
-        <div class="lc-rl-foot"><b class="lc-rl-time">${fmt(Math.round(r.time * 1000))} s</b><small>${when(r)}</small></div>
+        <div class="lc-rl-foot"><b class="lc-rl-time">${fmt(Math.round(r.time * 1000))} s</b><small>${recWhen(r)}</small></div>
       </div>`;
     };
+    return {
+      seg: `<div class="lc-seg lc-seg-sm lc-rec-kind" role="tablist">${[['all', 'Alle'], ['driver', 'Fahrer'], ['car', 'Fahrzeuge']].map(([k, l]) => `<button role="tab" data-act="${act}" data-k="${k}" class="${kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>`,
+      grid: `<div class="lc-rl-grid">${list.length ? list.map(tile).join('') : '<p class="lc-note">Noch keine Rekorde auf dieser Strecke.</p>'}</div>`
+    };
+  }
+  function recordsHtml () {
+    const tid = trackId();
+    const all = (appData().lapRecords || []).filter(r => !tid || window.Seasons?.trackOfRecord?.(r) === tid);
+    const { seg, grid } = recordsBody(all, recKind);
     const t = track();
     return `<div class="lc-pick-back" data-act="recClose"></div>
       <div class="lc-pick lc-recs" role="dialog" aria-label="Rekorde">
         <div class="lc-pick-head"><b>Rekorde${t?.name ? ` · ${esc(t.name)}` : ''}</b>
+          ${seg}
           <button class="lc-btn lc-ghost" data-act="recClose">Schließen</button></div>
-        <div class="lc-rl-grid">${list.length ? list.map(tile).join('') : '<p class="lc-note">Noch keine Rekorde auf dieser Strecke.</p>'}</div>
+        ${grid}
       </div>`;
+  }
+  /** Saison › Rekorde: dieselbe Ansicht als Block auf der Seite (ohne Schließen) */
+  function recordsView (all, kind, title = 'Rekorde') {
+    const { seg, grid } = recordsBody(all, kind, 'pageRecKind');
+    return `<div class="lc-recs lc-recs-page"><div class="lc-pick-head"><b>${esc(title)}</b>${seg}</div>${grid}</div>`;
   }
 
 
@@ -1161,7 +1177,7 @@
       const car = (appData().cars || []).find(c => c.id === carId);
       const hook = window.Livecenter?.carImage;
       const p = hook ? Promise.resolve(hook(car)) : window.SetupUI?.carImageSrc ? window.SetupUI.carImageSrc(car) : Promise.resolve(null);
-      p.then(src => { carImgs[carId] = src || ''; if (!src || root?.hidden) return; if (session) { shellKey = ''; renderLive(); } else if (view === 'setup') renderSetupSoon(); }).catch(() => { carImgs[carId] = ''; });
+      p.then(src => { carImgs[carId] = src || ''; if (src) window.dispatchEvent(new CustomEvent('grp:carimg')); if (!src || !root || root.hidden) return; if (session) { shellKey = ''; renderLive(); } else if (view === 'setup') renderSetupSoon(); }).catch(() => { carImgs[carId] = ''; });
     }
     return carImgs[carId];
   }
@@ -1713,6 +1729,7 @@
       case 'carPickClose': case 'pickClose': carPick = null; drvPick = null; renderSetup(); break;
       case 'recOpen': recView = true; carPick = null; drvPick = null; renderSetup(); break;
       case 'recClose': recView = false; renderSetup(); break;
+      case 'recKind': recKind = b.dataset.k; renderSetup(); break;
       case 'drvPick': drvPick = ctrl; carPick = null; renderSetup(); break;
       case 'drvSet': drvPick = null; assignSlot(ctrl, 'driverId', b.dataset.driver === '' ? null : (isNaN(+b.dataset.driver) ? b.dataset.driver : +b.dataset.driver)); break;
       case 'carSet': {
@@ -1930,5 +1947,5 @@
     }
   }
 
-  window.Livecenter = { open, close, openDetails, onClose: null, get session () { return session; } };
+  window.Livecenter = { open, close, openDetails, recordsView, onClose: null, get session () { return session; } };
 })();
