@@ -907,3 +907,4 @@ html.lc-open .modal { z-index: 6000; }
 .lc-recs-page .lc-rl-grid { overflow: visible; padding-bottom: 60px; }
 .lc-recs-page .lc-rl-slot { cursor: pointer; }
 .lc-recs-page .lc-note { color: #9EA3AD; padding: 8px 0; }
+.lc-lights-band.resume .lc-go { color: #fff; }

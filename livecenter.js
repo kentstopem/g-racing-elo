@@ -1317,7 +1317,7 @@
       if (overlay && now < overlay.until && overlay.kind === 'go') return '';   // Ampel-Leiste über der Tabelle (bandHtml)
       // Startaufstellung mit Tank (vor dem Start alle 100 %, nach Roter Flagge der echte Stand)
       const gridHtml = `<div class="lc-grid-list">${st.map(s => `<span style="${ctrlStyle(s.ctrl)}"><i></i>${who(s.driverId)}${session.fuelOn && !s.status ? `<span class="lc-fuel lc-grid-fuel ${fuelClass(s)}"><i style="width:${s.fuel.toFixed(1)}%"></i><span>${s.fuelEmpty ? 'leer' : Math.round(s.fuel) + ' %'}</span></span>` : ''}</span>`).join('')}</div>`;
-      if (overlay && now < overlay.until && overlay.kind === 'resume') return `<div class="lc-lights"><div class="lc-go">Weiter geht's!</div>${gridHtml}</div>`;
+      if (overlay && now < overlay.until && overlay.kind === 'resume') return '';   // „Weiter geht's!“ steht in der Leiste über der Renntabelle (Tristan 07.12.)
       if (phase !== 'lights') return '';
       const lit = session.lights;
       const ready = !session.lightsRunning;
@@ -1354,6 +1354,7 @@
     // Startampel als Leiste über der Renntabelle (Tristan 05.12.): Lampen einen Schritt hinter dem Ton, damit sie zur CU passen
     const goWait = overlay?.kind === 'go' && now < overlay.until && overlay.from && now < overlay.from;
     const bandHtml = (() => {
+      if (overlay?.kind === 'resume' && now < overlay.until) return `<div class="lc-lights-band resume"><div class="lc-go">Weiter geht's!</div></div>`;
       if (overlay?.kind === 'go' && now < overlay.until) {
         return goWait
           ? `<div class="lc-lights-band"><div class="lc-lamps">${'<i class="on"></i>'.repeat(5)}</div></div>`
