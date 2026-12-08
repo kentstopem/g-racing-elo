@@ -263,7 +263,9 @@
         if (st === 1) this.press(B().ESC);                                     // frei halten, bis „Zurück zu Rot“
       } else if (this.want === 'hold') {
         if (st === 0 || st === 9) this.press(B().START);                       // → 1 (Rot)
-        else if (countdown && !this.counting) this.press(B().ESC);             // fremder Countdown → abbrechen
+        // Fremder Countdown (z. B. zweiter Buzzer bei Roter Flagge): Die CU nimmt während der Ampel nichts an
+        // (Test an der Bahn 08.12.2026), ESC wäre wirkungslos. Nur melden, nach der Ampel sofort START → Rot.
+        else if (countdown && !this.counting && !this.foreignWarned) { this.foreignWarned = true; this.emit({ type: 'foreignCountdown' }); }
       }
     }
 
@@ -310,6 +312,9 @@
           this.emit({ type: 'stop' });                                          // Start-Taste oder Buzzer
         }
       }
+      if (st === 1) this.foreignWarned = false;
+      // Rote Flagge: Ist die Strecke frei geworden (Ampel nach Doppel-Buzzer durch), ohne Wartezeit zurück auf Rot
+      if (this.want === 'hold' && st === 0 && prev !== 0) { this.lastSend = 0; this.drive(); }
       ev.pit.forEach((inPit, i) => {
         const ctrl = i + 1;
         if (!!this.pit[ctrl] === inPit) return;

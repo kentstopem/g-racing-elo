@@ -72,3 +72,21 @@ test('Grüne Strecke: Tuning wie bisher direkt, kein ESC/START', () => {
   assert.deepEqual(sent, ['speed:2:10', 'brake:2:10']);
   src.close();
 });
+
+test('Rote Flagge: zweiter Buzzer startet Ampel → kein ESC, Hinweis, danach sofort START', () => {
+  const { ctx, hub, sent, run } = load();
+  hub.lastStatus = { start: 1 };
+  const src = new ctx.LiveCU.CuSource();
+  const evs = []; src.on(e => evs.push(e.type));
+  src.stopCars(); run(300);
+  src.onCu({ type: 'status', start: 1, pit: [] });
+  sent.length = 0;
+  for (const st of [2, 3, 4, 5, 6, 7]) { hub.lastStatus = { start: st }; src.onCu({ type: 'status', start: st, pit: [] }); run(600); }
+  assert.ok(!sent.includes('press:ESC'), 'kein ESC während der Ampel');
+  assert.equal(evs.filter(t => t === 'foreignCountdown').length, 1);
+  assert.ok(!evs.includes('go') && !evs.includes('lights'));
+  hub.lastStatus = { start: 0 };
+  src.onCu({ type: 'status', start: 0, pit: [] });
+  assert.equal(sent.at(-1), 'press:START', 'sofort, ohne auf die Schleife zu warten');
+  src.close();
+});

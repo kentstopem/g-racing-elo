@@ -626,7 +626,10 @@
       const c = session?.cars.get(ctrl);
       return c ? { fuel: session.fuelOn ? c.fuel : null, penaltyLeftMs: c.inPit ? c.penaltyMs : 0, penaltyOpen: c.penaltyMs > 0 } : {};
     });
-    source.on(ev => { session?.handle(ev); });
+    source.on(ev => {
+      if (ev.type === 'foreignCountdown') { note(null, 'Doppelter Buzzer: Ampel der CU läuft – danach sofort wieder Rot', 'warn'); return; }
+      session?.handle(ev);
+    });
   }
 
   function runLoop () {
