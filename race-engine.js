@@ -443,6 +443,21 @@
       }
     }
 
+    /**
+     * Rundenrückstand im Moment der Zieldurchfahrt des Siegers (Tristan 10.12., auch bei „volle Distanz“):
+     * gezählt werden die Durchfahrten bis dahin; die laufende Runde zählt wie bei der Zielflagge mit,
+     * wer also weniger als eine Runde zurück liegt, hat 0. Ohne volle Distanz = Rundendifferenz im Ziel.
+     */
+    lapsDownAtFinish (ctrl) {
+      const c = this.cars.get(Number(ctrl));
+      const win = this.standings()[0];
+      const w = win && this.cars.get(win.ctrl);
+      if (!c || !w || c === w || c.status || w.finishT == null) return 0;
+      let k = 0;
+      for (let n = 1; n <= c.laps; n++) if (c.crossings[n] != null && c.crossings[n] <= w.finishT) k = n;
+      if (c.finishT != null && c.finishT <= w.finishT) return Math.max(0, w.laps - c.laps);   // vor dem Sieger im Ziel (Sonderfall)
+      return Math.max(0, w.laps - k - 1);
+    }
     leaderLaps () { return Math.max(0, ...[...this.cars.values()].map(x => x.laps)); }
 
     finishCar (c, t) {

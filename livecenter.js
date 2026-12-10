@@ -1207,20 +1207,25 @@
     const gapCell = s => {
       if (s.status) return s.status === 'dq' ? 'DQ' : 'DNF';
       if (!race) return s.ctrl === lead.ctrl ? '' : fmtGap(s);
-      if (s.ctrl === session.standings()[0].ctrl) return fmtTotal(s.total);
-      if (s.gapLaps > 0) return `+${s.gapLaps} Rd.`;
+      const win = session.standings()[0];
+      if (s.ctrl === win.ctrl) return fmtTotal(s.total);
+      // überrundet: Differenz der Gesamtzeiten (Zieldurchfahrt nach dem Sieger), Runden stehen unter „Abstand“
+      if (s.gapLaps > 0) return s.total != null && win.total != null ? `+${(Math.max(0, s.total - win.total) / 1000).toFixed(3).replace('.', ',')}` : '–';
       return s.gap != null ? `+${(s.gap / 1000).toFixed(3).replace('.', ',')}` : '–';
     };
+    // Rennen: Rundenrückstand zum Sieger als eigene Spalte (Tristan 10.12.)
+    // Rundenrückstand im Moment der Zieldurchfahrt des Siegers – auch bei „volle Distanz“ aussagekräftig
+    const lapsCell = s => { const n = s.status ? 0 : session.lapsDownAtFinish(s.ctrl); return n > 0 ? `+${n} Rd.` : '–'; };
     const q = s => qualiBests[`${s.driverId}|${s.carId}`];
     return `<div class="lc-table-wrap"><table class="lc-table">
-      <thead><tr><th>Pos</th><th class="l">Fahrer</th><th>Auto</th><th>Beste</th><th>Ø Runde</th>${race ? '<th>Quali</th>' : ''}<th>Runden</th>${race ? '<th>Stopps</th><th>Strafen</th>' : ''}<th>${race ? 'Zeit / Abstand' : 'Abstand'}</th></tr></thead>
+      <thead><tr><th>Pos</th><th class="l">Fahrer</th><th>Auto</th><th>Beste</th><th>Ø Runde</th>${race ? '<th>Quali</th>' : ''}<th>Runden</th>${race ? '<th>Stopps</th><th>Strafen</th>' : ''}${race ? '<th>Zeit</th><th>Abstand</th>' : '<th>Abstand</th>'}</tr></thead>
       <tbody>${ordered.map((s, i) => `<tr class="${s.status ? 'out' : ''}">
         <td class="c"><b>${i + 1}</b></td><td class="l">${swatchName(s)}</td>
         <td class="c lc-table-car">${carImg(s.carId) ? `<img src="${carImg(s.carId)}" alt="${esc(carName(s.carId))}">` : esc(carName(s.carId))}</td>
         <td class="${s.best != null && s.best === fastestMs ? 'fl' : ''}">${fmt(s.best)}</td>
         <td>${fmt(stats.avgMs[s.ctrl] != null ? Math.round(stats.avgMs[s.ctrl]) : null)}</td>
         ${race ? `<td>${fmt(q(s) ?? null)}</td>` : ''}
-        <td>${s.laps}</td>${race ? `<td>${s.pitStops}</td><td>${s.penaltyTotalSec ? `${sec1(s.penaltyTotalSec * 1000)} s` : '–'}</td>` : ''}<td>${gapCell(s)}</td></tr>`).join('')}</tbody>
+        <td>${s.laps}</td>${race ? `<td>${s.pitStops}</td><td>${s.penaltyTotalSec ? `${sec1(s.penaltyTotalSec * 1000)} s` : '–'}</td>` : ''}<td>${gapCell(s)}</td>${race ? `<td>${lapsCell(s)}</td>` : ''}</tr>`).join('')}</tbody>
     </table></div>
     <p class="lc-note">Ø = Fahrzeit geteilt durch Runden, inkl. Boxenstopps und abgesessener Strafen; die Zeit bei Roter Flagge wird nicht mitgerechnet.${race ? ' Strafen: Summe aller vergebenen Strafen, abzüglich Gutschriften.' : ''}${race && !Object.keys(qualiBests).length ? ' Quali-Zeiten gibt es, wenn das Rennen direkt aus dem Qualifying gestartet wurde.' : ''}</p>`;
   }

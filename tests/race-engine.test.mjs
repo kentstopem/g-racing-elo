@@ -874,3 +874,23 @@ test('„+1 Rd.“ setzt „Keine Runde mehr gezählt“ zurück (Tristan 10.12.
   tickTo(36000, 50000);                      // 14 s langsame erste Runde nach dem Neustart
   assert.equal(events.filter(e => e[0] === 'noSignal' && e[1].ctrl === 1).length, 0);
 });
+
+test('Rundenrückstand bei Zieldurchfahrt des Siegers (volle Distanz und klassisch)', () => {
+  const three = [...entries, { ctrl: 3, driverId: 12, carId: 22 }];
+  for (const fullDistance of [true, false]) {
+    const { s } = race(3, { fullDistance, entries: three });
+    lap(s, 1, 6500); lap(s, 2, 6700); lap(s, 3, 6900);   // Start
+    lap(s, 1, 13000); lap(s, 2, 13600); lap(s, 3, 15000);
+    lap(s, 1, 19500); lap(s, 2, 20200);
+    lap(s, 1, 26000);                                     // Regler 1 gewinnt (3 Rd.)
+    // Regler 2: 2 Runden, knapp dahinter → kein Rückstand; Regler 3: 1 Runde, > 1 Runde zurück → +1 Rd.
+    assert.equal(s.lapsDownAtFinish(1), 0);
+    assert.equal(s.lapsDownAtFinish(2), 0);
+    assert.equal(s.lapsDownAtFinish(3), 1);
+    lap(s, 2, 26800); lap(s, 3, 27000);                 // klassisch: beide damit im Ziel
+    if (fullDistance) lap(s, 3, 35000);                   // volle Distanz: Regler 3 fährt seine 3. Runde zu Ende
+    assert.equal(s.lapsDownAtFinish(2), 0, `fullDistance=${fullDistance}`);
+    assert.equal(s.lapsDownAtFinish(3), 1, `fullDistance=${fullDistance}`);
+    assert.equal(s.phase, 'finished');
+  }
+});
