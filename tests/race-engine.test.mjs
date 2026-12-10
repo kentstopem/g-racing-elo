@@ -844,3 +844,18 @@ test('Rote Flagge: DNF eines Fahrers beendet das Rennen nicht, solange andere no
   s.setStatus(1, 'dq');
   assert.equal(s.phase, 'red');
 });
+
+test('Rote Flagge nach dem Sieg zählt nur für die noch Fahrenden (Gesamtzeit und Abstand)', () => {
+  const { s } = race(2);
+  lap(s, 1, 6500); lap(s, 2, 6600);                             // Start über die Linie
+  lap(s, 1, 13500); lap(s, 2, 13700);
+  lap(s, 1, 20500);                                              // Sieger im Ziel: 14,5 s Rennzeit
+  s.handle({ type: 'stop', t: 21000 });                          // Rote Flagge danach, 30 s Pause
+  s.resume();
+  for (let i = 1; i <= 5; i++) s.handle({ type: 'lights', step: i, t: 45000 + i * 1000 });
+  s.handle({ type: 'go', t: 51000 });
+  lap(s, 2, 51000 + 500);                                        // Zweiter: 21,5 − 6 − 30 = 15,5 s
+  const st = s.standings();
+  assert.equal(st[0].ctrl, 1); assert.equal(st[0].total, 14500);
+  assert.equal(st[1].total, 15500); assert.equal(st[1].gap, 1000);
+});
