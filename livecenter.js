@@ -257,7 +257,7 @@
     const watching = source?.kind === 'view';
     if (!watching) { try { countLaps(); } catch (e) { console.error(e); } }
     clearInterval(loop); loop = null;
-    if (session && !keepSnap && !watching) clearSnap();
+    if (session && !keepSnap && !watching) { clearSnap(); window.SessionLog?.finish('geschlossen'); }
     if (session && !watching && cfg.broadcast) endBroadcast();
     source?.close(); source = null;
     session = null;
@@ -272,7 +272,7 @@
 
   /** In der Vorbereitung ist die Strecke immer frei – egal, wie das Event davor beendet wurde (Tristan 20.11.) */
   function releaseTrack () { if (cfg.source === 'cu' && canEdit()) cuHub()?.releaseTrack?.(); }
-  function enterSetup () { view = 'setup'; releaseTrack(); renderSetup(); }
+  function enterSetup () { view = 'setup'; releaseTrack(); renderSetup(); window.SessionLog?.flush(); }
 
   /** Galerie: alle wählbaren Autos; vergebene mit Reglerfarbe, Auswahl tauscht die Plätze */
   function carPickHtml (n, cAll) {
@@ -590,6 +590,7 @@
     const notAllowed = entries.map(e => (appData().cars || []).find(c => c.id === e.carId)).filter(c => c && !allowedIn(c, mode));
     if (notAllowed.length) { window.Helpers.showToast?.(`Nur im Training: ${notAllowed.map(c => c.name).join(', ')}`); return; }
     if (!fromQuali) qualiBests = {};
+    window.SessionLog?.start({ mode, laps: mode === 'race' ? cfg.raceLaps : mode === 'quali' ? cfg.qualiLaps : 0, source: cfg.source, fromQuali, ctrls: entries.map(e => e.ctrl), drivers: entries.map(e => String(e.driverId)), cars: entries.map(e => String(e.carId)) });
     stopSession();
     delete cfg.hint; saveCfg();
     const t = track();
@@ -627,6 +628,7 @@
       return c ? { fuel: session.fuelOn ? c.fuel : null, penaltyLeftMs: c.inPit ? c.penaltyMs : 0, penaltyOpen: c.penaltyMs > 0 } : {};
     });
     source.on(ev => {
+      window.SessionLog?.app('src', ev);
       if (ev.type === 'foreignCountdown') { note(null, 'Doppelter Buzzer: Ampel der CU läuft – danach sofort wieder Rot', 'warn'); return; }
       session?.handle(ev);
     });
@@ -667,6 +669,7 @@
     startWall = saved.startWall || null;
     attachSource(entries, records, saved.snap.opts.track || {});
     session = window.RaceEngine.Session.restore(saved.snap, source.now());
+    window.SessionLog?.resume();
     session.on(onEngine);
     // CU: Boxenstatus wie vor dem Absturz annehmen, damit nur echte Änderungen gemeldet werden
     if (source.pit) for (const c of session.cars.values()) source.pit[c.ctrl] = !!c.inPit;
@@ -1076,6 +1079,7 @@
   }
 
   function onEngine (type, d) {
+    if (source?.kind !== 'view') window.SessionLog?.ev(type, d);
     const name = d?.driverId != null ? driverName(d.driverId) : '';
     switch (type) {
       case 'lights': {
@@ -1136,6 +1140,7 @@
       case 'qualiDone': say(type, 'quali_done', d.driverId); note(d.ctrl, `${name}: Quali beendet`); break;
       case 'pole': say(type, 'pole', d.driverId, 0, session.cars.get(d.ctrl)?.carId); break;
       case 'end': if (session.mode === 'practice') source?.release(); else source?.stopCars();   // Training: Strecke gleich wieder frei (Tristan 20.11.)
+        window.SessionLog?.finish('Ergebnis');   // jetzt hochladen, Ansagen sind durch
         try { countLaps(); } catch (e) { console.error(e); } recPick = new Set(recordCandidates().map(r => r.key)); break;
     }
     if (type !== 'lap' && type !== 'change') { renderLive(); saveSnap(true); }   // Wichtiges (Strafen, Rote Flagge …) sofort sichern

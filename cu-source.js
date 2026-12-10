@@ -27,7 +27,7 @@
 
     available () { return !!window.CU?.Connection?.available?.(); },
 
-    setState (s, error = '') { this.state = s; this.error = error; this.stateSubs.forEach(fn => { try { fn(s); } catch (e) {} }); },
+    setState (s, error = '') { this.state = s; this.error = error; window.SessionLog?.bt(s, error); this.stateSubs.forEach(fn => { try { fn(s); } catch (e) {} }); },
     onState (fn) { this.stateSubs.add(fn); return () => this.stateSubs.delete(fn); },
     subscribe (fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
 
@@ -37,6 +37,7 @@
           onMessage: raw => {
             const ev = window.CU.parse(raw);
             if (ev.ok === false) return;
+            window.SessionLog?.cu(ev);
             if (ev.type === 'status') this.lastStatus = ev;
             if (ev.type === 'version') this.version = ev.version;
             // Programmieren endet, wenn das Auto über einen Sensor fährt (Bahntest 17.11.2026)
@@ -90,7 +91,7 @@
 
     disconnect () { this.conn?.disconnect(); this.lastStatus = null; this.setState('idle'); },
 
-    send (cmd) { if (this.state === 'connected') this.conn.command(cmd); },
+    send (cmd) { if (this.state === 'connected') { window.SessionLog?.tx(cmd); this.conn.command(cmd); } },
 
     /** Gas/Bremse (Stufe 0–15) ins Auto auf diesem Regler programmieren */
     // Bei Rot (Ampel 1) nimmt die CU kein Tuning an (Tristan 18.11.2026): mit release vorher per ESC freigeben.
