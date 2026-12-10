@@ -1185,6 +1185,17 @@
     return carImgs[carId];
   }
 
+  /** innerHTML neu setzen, aber vorhandene Autobilder wiederverwenden: neu erzeugte <img> blitzen
+      auf dem iPhone bei jedem Neuzeichnen kurz leer auf (Flackern in der Liveübertragung, Tristan 10.12.) */
+  function setHtmlKeepImgs (el, html) {
+    if (!el) return;
+    const old = new Map();
+    el.querySelectorAll('img').forEach(i => { const k = i.getAttribute('src'); if (!old.has(k)) old.set(k, []); old.get(k).push(i); });
+    el.innerHTML = html;
+    if (!old.size) return;
+    el.querySelectorAll('img').forEach(n => { const o = old.get(n.getAttribute('src'))?.shift(); if (o) { o.className = n.className; o.alt = n.alt; n.replaceWith(o); } });
+  }
+
   const carCell = (carId, img) => `<div class="lc-car">${img ? `<img src="${img}" alt="${esc(carName(carId))}">` : `<small>${esc(carName(carId))}</small>`}</div>`;
 
   // ---------- Nach dem Event: Tabelle, Runden, Statistik ----------
@@ -1441,7 +1452,7 @@
     let girpData = null;   // wird im Ergebnis berechnet, sobald die Reihenfolge feststeht
     // Kästchen: neuer Gesamtwert + Änderung, z. B. „1100 (+6)“
     const chip = (v, total) => (v == null ? '' : `<em>${total ?? ''} (<span class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v)}</span>)</em>`);
-    const girpLine = ctrl => { const g = girpData?.[ctrl]; return g ? `<small class="lc-girp ${girpDone || source.kind === 'view' ? 'saved' : ''}">G!RP ${chip(g.d, g.dNew)} · Auto ${chip(g.c, g.cNew)}</small>` : ''; };
+    const girpLine = ctrl => { const g = girpData?.[ctrl]; return g ? `<small class="lc-girp ${girpDone || source.kind === 'view' ? 'saved' : ''}"><span>G!RP ${chip(g.d, g.dNew)}</span><span class="lc-girp-car"><i> · </i>Auto ${chip(g.c, g.cNew)}</span></small>` : ''; };
 
     // ---------- Ergebnis: Reihenfolge korrigierbar, Rekorde übernehmen, G!RP auswerten ----------
     const resultHtml = phase !== 'finished' ? '' : (() => {
@@ -1672,7 +1683,7 @@
       session.lights, session.lightsRunning, endArmed, restartArmed, [...redSwapped].join(), [...redTuneWait].join(), redBound, source.want, noScoreArmed, cfg.broadcast, source.speed, st.length, session.restarts, redReason, JSON.stringify(redPen), cfg.raceLaps, (resultOrder || []).join(), [...recPick].join(), recState, girpDone, girpSaving, resTab,
       phase === 'red' ? st.map(s => s.ctrl + s.status + s.penaltySec + s.inPit + Math.round(s.pitStandMs / 100) + 'L' + s.laps).join() : ''].join('|');
     if (key === shellKey && root.querySelector('.lc-live')) {
-      root.querySelector('.lc-board').innerHTML = rows;
+      setHtmlKeepImgs(root.querySelector('.lc-board'), rows);
       root.querySelector('.lc-progress').innerHTML = progress;
       root.querySelector('.lc-clocks').innerHTML = clockHtml;
       root.querySelector('.lc-trackrec').innerHTML = trHtml;
@@ -1686,7 +1697,7 @@
     const head = race
       ? '<span>Pos</span><span>Auto</span><span>Fahrer</span><span>Rd.</span><span>Letzte</span><span>Beste</span><span>Abstand</span><span>Tank</span><span>Box</span><span>Strafe</span>'
       : `<span>Pos</span><span>Auto</span><span>Fahrer</span><span>Rd.</span><span>Aktuell</span><span>Letzte</span><span>Beste</span><span>Abstand</span>${session.fuelOn ? '<span>Tank</span>' : ''}<span title="Persönliche Bestzeit auf dieser Strecke">PB</span><span></span>`;
-    root.innerHTML = `
+    setHtmlKeepImgs(root, `
       <div class="lc-live ${race ? 'is-race' : 'is-free'}${!race && session.fuelOn ? ' has-fuel' : ''}${!race ? ' is-quali' : ''} phase-${phase} rows-${st.length}">
         <header class="lc-top">
           <div class="lc-brand">${MODE_LABEL[session.mode]}</div>
@@ -1712,7 +1723,7 @@
         </div>` : ''}
         <footer class="lc-ticker">${tickHtml}</footer>
         ${simHtml}${menuHtml}${addHtml}${dmgHtml}${livePickHtml}${lightsHtml}${redHtml}${resultHtml}${endHtml}
-      </div>`;
+      </div>`);
     SCROLLERS.forEach((sel, i) => { const el = scrolled[i] && root.querySelector(sel); if (el) el.scrollTop = scrolled[i]; });
   }
 
