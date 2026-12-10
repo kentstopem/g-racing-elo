@@ -1452,7 +1452,7 @@
     let girpData = null;   // wird im Ergebnis berechnet, sobald die Reihenfolge feststeht
     // Kästchen: neuer Gesamtwert + Änderung, z. B. „1100 (+6)“
     const chip = (v, total) => (v == null ? '' : `<em>${total ?? ''} (<span class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v)}</span>)</em>`);
-    const girpLine = ctrl => { const g = girpData?.[ctrl]; return g ? `<small class="lc-girp ${girpDone || source.kind === 'view' ? 'saved' : ''}">G!RP ${chip(g.d, g.dNew)} · Auto ${chip(g.c, g.cNew)}</small>` : ''; };
+    const girpLine = ctrl => { const g = girpData?.[ctrl]; return g ? `<small class="lc-girp ${girpDone || source.kind === 'view' ? 'saved' : ''}"><span>G!RP ${chip(g.d, g.dNew)}</span><span class="lc-girp-car"><i> · </i>Auto ${chip(g.c, g.cNew)}</span></small>` : ''; };
 
     // ---------- Ergebnis: Reihenfolge korrigierbar, Rekorde übernehmen, G!RP auswerten ----------
     const resultHtml = phase !== 'finished' ? '' : (() => {

@@ -939,8 +939,8 @@ html.lc-open .modal { z-index: 6000; }
   .lc-res-row .lc-pos { font-size: 22px; }
   .lc-res-row b { font-size: 18px; }
   .lc-res-row small { font-size: 11px; }
-  .lc-res-row small.lc-girp { display: block; white-space: normal; line-height: 1.45; }
-  .lc-res-row small.lc-girp em { white-space: nowrap; }
+  .lc-res-row small.lc-girp { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; line-height: 1.2; }
+  .lc-girp-car i { display: none; }
   .lc-girp-note { margin: 0 0 6px; }
   .lc-res-row > .lc-num { padding-right: 8px; }
   .lc-res-row .lc-badge { font-size: 11px; padding: 2px 5px; margin-right: 6px; }
