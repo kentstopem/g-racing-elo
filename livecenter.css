@@ -965,7 +965,11 @@ html.lc-open .modal { z-index: 6000; }
 .lc-rt .lc-rt-who > b { display: block; font-size: 1.1em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lc-rt .lc-rt-who .lc-girp { display: flex; flex-wrap: wrap; gap: 2px 5px; font-size: 13px; margin-top: 3px; color: var(--ct); }
 .lc-rt .lc-rt-who .lc-badge { display: inline-block; margin-top: 4px; font-size: 13px; padding: 2px 6px; }
-.lc-rt tr.out td.lc-rt-who { opacity: .7; }
+/* Abblenden (DQ/DNF) nur den Inhalt, die fixierte Zelle selbst bleibt deckend – sonst scheint beim Wischen durch */
+.lc-rt tr.out td.lc-rt-who { color: var(--ct); }
+.lc-rt tr.out td.lc-rt-who > b, .lc-rt tr.out td.lc-rt-who > .lc-girp { opacity: .7; }
+.lc-rt .lc-rt-pos, .lc-rt .lc-rt-who, .lc-rt th:first-child, .lc-rt th:nth-child(2) { background-clip: padding-box; }
+.lc-rt th:first-child, .lc-rt th:nth-child(2) { background: var(--lc-panel-2); }
 .lc-rt tr.first td.lc-rt-pos { box-shadow: inset 4px 0 0 #D9B44A; color: #D9B44A; }
 .lc-rt .lc-table-car img { height: clamp(34px, 6vh, 64px); max-width: clamp(80px, 12vh, 140px); }
 .lc-rt .lc-rt-time { font-weight: 700; }

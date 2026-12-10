@@ -1209,6 +1209,8 @@
   function resultTableHtml (ordered, stats, fastestMs, race, { girpLine = () => '', canMove = false } = {}) {
     const lead = ordered[0];
     const secGap = ms => `+${(ms / 1000).toFixed(3).replace('.', ',')}`;
+    // Strafen sind ganze Sekunden: ohne „,0“ (Tristan 10.12.); falls doch krumm, eine Nachkommastelle
+    const secWhole = v => (Number.isInteger(+v) ? String(+v) : sec1(v * 1000));
     const gapCell = s => {
       if (s.status) return s.status === 'dq' ? 'DQ' : 'DNF';
       if (!race) return s.ctrl === lead.ctrl ? '–' : fmtGap(s);
@@ -1223,11 +1225,11 @@
     const q = s => qualiBests[`${s.driverId}|${s.carId}`];
     const bestCell = s => {
       const fl = s.best != null && s.best === fastestMs;
-      return `<td class="${fl ? 'fl' : ''}">${fmt(s.best)}${fl ? '<em class="lc-fl-tag">Schnellste</em>' : ''}</td>`;
+      return `<td class="${fl ? 'fl' : ''}" ${fl ? 'title="Schnellste Runde"' : ''}>${fmt(s.best)}</td>`;   // Farbe reicht (Tristan 10.12.)
     };
     const badge = s => {
       const out = s.status === 'dq' ? `DQ${s.dqReason ? ` · ${s.dqReason}` : ''}` : s.status === 'dnf' ? 'DNF' : '';
-      return out ? `<span class="lc-badge out">${esc(out)}</span>` : s.penaltySec ? `<span class="lc-badge pen">+${sec1(s.penaltySec * 1000)} s offen</span>` : '';
+      return out ? `<span class="lc-badge out">${esc(out)}</span>` : s.penaltySec ? `<span class="lc-badge pen">+${secWhole(s.penaltySec)} s offen</span>` : '';
     };
     const head = race
       ? '<th class="c">Pos</th><th class="l">Fahrer</th><th class="c">Auto</th><th>Zeit</th><th>Abstand</th><th>Beste</th><th>Ø Runde</th><th>Runden</th><th>Stopps</th><th>Strafen</th><th>Quali</th>'
@@ -1242,7 +1244,7 @@
       const avg = `<td>${fmt(stats.avgMs[s.ctrl] != null ? Math.round(stats.avgMs[s.ctrl]) : null)}</td>`;
       const rest = race
         ? `<td class="lc-rt-time">${gapCell(s)}</td><td>${lapsCell(s)}</td>${bestCell(s)}${avg}<td>${s.laps}</td><td>${s.pitStops}</td>
-           <td>${s.penaltyTotalSec ? `${sec1(s.penaltyTotalSec * 1000)} s` : '–'}</td><td>${fmt(q(s) ?? null)}</td>`
+           <td>${s.penaltyTotalSec ? `${secWhole(s.penaltyTotalSec)} s` : '–'}</td><td>${fmt(q(s) ?? null)}</td>`
         : `${bestCell(s)}<td>${gapCell(s)}</td>${avg}<td>${s.laps}</td>`;
       return `<tr class="${s.status ? 'out' : ''} ${i === 0 ? 'first' : ''}">${fix}${rest}</tr>`;
     };
