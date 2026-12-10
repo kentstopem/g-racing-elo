@@ -859,3 +859,18 @@ test('Rote Flagge nach dem Sieg zählt nur für die noch Fahrenden (Gesamtzeit u
   assert.equal(st[0].ctrl, 1); assert.equal(st[0].total, 14500);
   assert.equal(st[1].total, 15500); assert.equal(st[1].gap, 1000);
 });
+
+test('„+1 Rd.“ setzt „Keine Runde mehr gezählt“ zurück (Tristan 10.12.)', () => {
+  const { s, events } = race(50);
+  const tickTo = (from, to) => { for (let t = from; t <= to; t += 200) s.tick(t); };
+  lap(s, 1, 6500);
+  tickTo(6600, 19400);                       // knapp 13 s ohne Durchfahrt, dann Buzzer an der Linie
+  s.redFlag(19400, 'buzzer');
+  assert.ok(s.addManualLap(1));
+  tickTo(19600, 30000);
+  s.resume(30000);
+  tickTo(30000, 35800);
+  s.handle({ type: 'go', t: 36000 });
+  tickTo(36000, 50000);                      // 14 s langsame erste Runde nach dem Neustart
+  assert.equal(events.filter(e => e[0] === 'noSignal' && e[1].ctrl === 1).length, 0);
+});

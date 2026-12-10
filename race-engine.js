@@ -614,6 +614,7 @@
       this.deferCtrl = c.ctrl;
       try { this.countLap(c, t0, raw - off, true, { manual: true }); } finally { this.deferCtrl = null; }
       c.interrupted = true;                           // beim Weiterfahren kommt die Pause in pausedMs dazu
+      c.silentMs = 0;                                 // gilt als Durchfahrt: „Keine Runde mehr gezählt“ zählt neu (Tristan 10.12.)
       if (this.phase === 'finished') this.flushDeferred();   // Rennen ist damit komplett vorbei: nichts mehr zurückzunehmen
       this.emit('change');
       return true;
