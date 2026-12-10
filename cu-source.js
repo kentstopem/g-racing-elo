@@ -180,6 +180,8 @@
       this.offset = null;        // performance.now() − CU-Zeitstempel (kleinster gesehener Wert)
       this.lastTs = {};
       this.maxTs = null;         // größter CU-Zeitstempel (Neustart erkennen)
+      this.recent = [];          // [App-Zeit, Verzögerung] der Zeitmeldungen der letzten 30 s (Gangunterschied CU ↔ iPad)
+      this.drift = 0;            // so weit liegt die Zeitachse der Runden hinter performance.now() zurück
       this.pit = {};
       this.prevStart = null;
       this.counting = false;     // Countdown der CU läuft
@@ -195,7 +197,7 @@
     get kind () { return 'cu'; }
     on (fn) { this.listeners.push(fn); }
     emit (ev) { ev.t ??= this.now(); for (const fn of this.listeners) fn(ev); }
-    now () { return performance.now(); }
+    now () { return performance.now() - this.drift; }
 
     prepare (cars) { this.ctrls = new Set(cars.map(c => Number(c.ctrl))); }
     /** Training: Regler dazunehmen / freigeben (nur noch Durchfahrten bekannter Regler zählen) */
@@ -282,6 +284,15 @@
         // die nächste Runde zu kurz gerechnet und als Fehlimpuls verworfen (Bahn 24.11.).
         const restarted = this.maxTs != null && ev.timestamp < this.maxTs - 1000;
         if (this.offset == null || restarted || diff < this.offset) this.offset = diff;
+        // Die Uhren von CU und iPad laufen nicht exakt gleich schnell. Geht die CU nach, wächst die Verzögerung
+        // stetig und die Runden-Zeitachse fällt hinter die App-Uhr zurück (Rennen 09.12.: laufende Runde bei
+        // Roter Flagge ~1 s zu lang). Kleinste Verzögerung der letzten 30 s minus offset = Rückstand; now() zieht
+        // ihn ab, damit Rote Flagge, Ampel und Rundenzeiten dieselbe Zeitachse haben.
+        const at = performance.now();
+        if (restarted) this.recent = [];
+        this.recent.push([at, diff]);
+        while (this.recent.length > 1 && this.recent[0][0] < at - 30000) this.recent.shift();
+        this.drift = Math.max(0, Math.min(...this.recent.map(r => r[1])) - this.offset);
         this.maxTs = restarted || this.maxTs == null ? ev.timestamp : Math.max(this.maxTs, ev.timestamp);
         if (this.ctrls.size && !this.ctrls.has(ev.address)) return;
         this.diag.used++;

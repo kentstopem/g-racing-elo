@@ -37,3 +37,27 @@ test('CU-Neustart (Uhr springt zurück) richtet neu aus', () => {
   assert.equal(laps[3] - laps[2], 6000);
   assert.ok(laps[2] > laps[1]);
 });
+
+test('CU-Uhr geht nach: Rote Flagge liegt auf derselben Zeitachse wie die Runden', () => {
+  const clock = { now: 0 };
+  const ctx = {
+    console, performance: { now: () => clock.now },
+    setInterval: () => 0, clearInterval () {},
+    localStorage: { getItem: () => null, setItem () {} },
+    CU: { Commands: { press: b => 'press:' + b }, BUTTON: { ESC: 'ESC', START: 'START' } }
+  };
+  ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(new URL('../cu-source.js', import.meta.url), 'utf8'), ctx);
+  const src = new ctx.LiveCU.CuSource();
+  const laps = [];
+  src.on(ev => { if (ev.type === 'lap') laps.push(ev.t); });
+  // CU-Uhr läuft 0,1 % langsamer: nach 30 min ~1,8 s Rückstand
+  const app = ts => 100000 + ts * 1.001 + 50;
+  let ts = 0;
+  for (; ts <= 1800000; ts += 6000) { clock.now = app(ts); src.onCu({ type: 'timer', address: 1, sector: 1, timestamp: ts }); }
+  const lastCrossTs = ts - 6000;
+  // Rote Flagge 2 s (CU-Zeit) nach der letzten Durchfahrt
+  clock.now = app(lastCrossTs + 2000);
+  const running = src.now() - laps.at(-1);
+  assert.ok(Math.abs(running - 2000) < 60, 'laufende Runde ' + running);
+});
