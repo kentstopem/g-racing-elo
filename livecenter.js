@@ -1201,33 +1201,56 @@
   // ---------- Nach dem Event: Tabelle, Runden, Statistik ----------
   const swatchName = s => `<span class="lc-st-who" style="${ctrlStyle(s.ctrl)}"><i></i>${who(s.driverId)}</span>`;
 
-  /** Abschlusstabelle: Position, Fahrer, Fahrzeug, Beste, Ø, Quali, Runden, Stopps, Gesamtzeit/Abstand */
-  function detailsHtml (ordered, stats, fastestMs, race) {
+  /**
+   * Ergebnis (ein Reiter statt „Übersicht“ + „Tabelle“, Tristan 10.12.): eine Tabelle mit allen Werten.
+   * Pos und Fahrer bleiben beim seitlichen Scrollen stehen (iPhone). Admin: ▲▼ für die Zielreihenfolge,
+   * G!RP-Änderung und offene Strafe/DQ stehen in der Fahrerzelle.
+   */
+  function resultTableHtml (ordered, stats, fastestMs, race, { girpLine = () => '', canMove = false } = {}) {
     const lead = ordered[0];
+    const secGap = ms => `+${(ms / 1000).toFixed(3).replace('.', ',')}`;
     const gapCell = s => {
       if (s.status) return s.status === 'dq' ? 'DQ' : 'DNF';
-      if (!race) return s.ctrl === lead.ctrl ? '' : fmtGap(s);
+      if (!race) return s.ctrl === lead.ctrl ? '–' : fmtGap(s);
       const win = session.standings()[0];
       if (s.ctrl === win.ctrl) return fmtTotal(s.total);
       // überrundet: Differenz der Gesamtzeiten (Zieldurchfahrt nach dem Sieger), Runden stehen unter „Abstand“
-      if (s.gapLaps > 0) return s.total != null && win.total != null ? `+${(Math.max(0, s.total - win.total) / 1000).toFixed(3).replace('.', ',')}` : '–';
-      return s.gap != null ? `+${(s.gap / 1000).toFixed(3).replace('.', ',')}` : '–';
+      if (s.gapLaps > 0) return s.total != null && win.total != null ? secGap(Math.max(0, s.total - win.total)) : '–';
+      return s.gap != null ? secGap(s.gap) : '–';
     };
-    // Rennen: Rundenrückstand zum Sieger als eigene Spalte (Tristan 10.12.)
     // Rundenrückstand im Moment der Zieldurchfahrt des Siegers – auch bei „volle Distanz“ aussagekräftig
     const lapsCell = s => { const n = s.status ? 0 : session.lapsDownAtFinish(s.ctrl); return n > 0 ? `+${n} Rd.` : '–'; };
     const q = s => qualiBests[`${s.driverId}|${s.carId}`];
-    return `<div class="lc-table-wrap"><table class="lc-table">
-      <thead><tr><th>Pos</th><th class="l">Fahrer</th><th>Auto</th><th>Beste</th><th>Ø Runde</th>${race ? '<th>Quali</th>' : ''}<th>Runden</th>${race ? '<th>Stopps</th><th>Strafen</th>' : ''}${race ? '<th>Zeit</th><th>Abstand</th>' : '<th>Abstand</th>'}</tr></thead>
-      <tbody>${ordered.map((s, i) => `<tr class="${s.status ? 'out' : ''}">
-        <td class="c"><b>${i + 1}</b></td><td class="l">${swatchName(s)}</td>
-        <td class="c lc-table-car">${carImg(s.carId) ? `<img src="${carImg(s.carId)}" alt="${esc(carName(s.carId))}">` : esc(carName(s.carId))}</td>
-        <td class="${s.best != null && s.best === fastestMs ? 'fl' : ''}">${fmt(s.best)}</td>
-        <td>${fmt(stats.avgMs[s.ctrl] != null ? Math.round(stats.avgMs[s.ctrl]) : null)}</td>
-        ${race ? `<td>${fmt(q(s) ?? null)}</td>` : ''}
-        <td>${s.laps}</td>${race ? `<td>${s.pitStops}</td><td>${s.penaltyTotalSec ? `${sec1(s.penaltyTotalSec * 1000)} s` : '–'}</td>` : ''}<td>${gapCell(s)}</td>${race ? `<td>${lapsCell(s)}</td>` : ''}</tr>`).join('')}</tbody>
+    const bestCell = s => {
+      const fl = s.best != null && s.best === fastestMs;
+      return `<td class="${fl ? 'fl' : ''}">${fmt(s.best)}${fl ? '<em class="lc-fl-tag">Schnellste</em>' : ''}</td>`;
+    };
+    const badge = s => {
+      const out = s.status === 'dq' ? `DQ${s.dqReason ? ` · ${s.dqReason}` : ''}` : s.status === 'dnf' ? 'DNF' : '';
+      return out ? `<span class="lc-badge out">${esc(out)}</span>` : s.penaltySec ? `<span class="lc-badge pen">+${sec1(s.penaltySec * 1000)} s offen</span>` : '';
+    };
+    const head = race
+      ? '<th class="c">Pos</th><th class="l">Fahrer</th><th class="c">Auto</th><th>Zeit</th><th>Abstand</th><th>Beste</th><th>Ø Runde</th><th>Runden</th><th>Stopps</th><th>Strafen</th><th>Quali</th>'
+      : '<th class="c">Pos</th><th class="l">Fahrer</th><th class="c">Auto</th><th>Beste</th><th>Abstand</th><th>Ø Runde</th><th>Runden</th>';
+    const row = (s, i) => {
+      const img = carImg(s.carId);
+      // Admin: ▲▼ direkt neben der Position (keine eigene Spalte, damit die Tabelle aufs iPad passt)
+      const move = canMove ? `<span class="lc-rt-move"><button class="lc-btn" data-act="move" data-ctrl="${s.ctrl}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="nach oben">▲</button><button class="lc-btn" data-act="move" data-ctrl="${s.ctrl}" data-d="1" ${i === ordered.length - 1 ? 'disabled' : ''} aria-label="nach unten">▼</button></span>` : '';
+      const fix = `<td class="c lc-rt-pos ${canMove ? 'can-move' : ''}"><b>${i + 1}</b>${move}</td>
+        <td class="l lc-rt-who" style="${ctrlStyle(s.ctrl)}"><b>${who(s.driverId)}</b>${girpLine(s.ctrl)}${badge(s)}</td>
+        <td class="c lc-table-car">${img ? `<img src="${img}" alt="${esc(carName(s.carId))}">` : `<small>${esc(carName(s.carId))}</small>`}</td>`;
+      const avg = `<td>${fmt(stats.avgMs[s.ctrl] != null ? Math.round(stats.avgMs[s.ctrl]) : null)}</td>`;
+      const rest = race
+        ? `<td class="lc-rt-time">${gapCell(s)}</td><td>${lapsCell(s)}</td>${bestCell(s)}${avg}<td>${s.laps}</td><td>${s.pitStops}</td>
+           <td>${s.penaltyTotalSec ? `${sec1(s.penaltyTotalSec * 1000)} s` : '–'}</td><td>${fmt(q(s) ?? null)}</td>`
+        : `${bestCell(s)}<td>${gapCell(s)}</td>${avg}<td>${s.laps}</td>`;
+      return `<tr class="${s.status ? 'out' : ''} ${i === 0 ? 'first' : ''}">${fix}${rest}</tr>`;
+    };
+    return `<div class="lc-table-wrap lc-rt-wrap"><table class="lc-table lc-rt ${race ? 'is-race' : ''} ${canMove ? 'has-move' : ''}">
+      <thead><tr>${head}</tr></thead>
+      <tbody>${ordered.map(row).join('')}</tbody>
     </table></div>
-    <p class="lc-note">Ø ohne Boxenrunden; Runden mit Roter Flagge oder Fahrzeugwechsel zählen mit, die Zeit bei Rot selbst nicht.${race ? ' Strafen: Summe aller vergebenen Strafen, abzüglich Gutschriften.' : ''}${race && !Object.keys(qualiBests).length ? ' Quali-Zeiten gibt es, wenn das Rennen direkt aus dem Qualifying gestartet wurde.' : ''}</p>`;
+    <p class="lc-note">${race ? 'Zeit: Gesamtzeit des Siegers, sonst Abstand in Sekunden. Abstand: Runden zurück, als der Sieger ins Ziel kam. ' : ''}Ø ohne Boxenrunden; Runden mit Roter Flagge oder Fahrzeugwechsel zählen mit, die Zeit bei Rot selbst nicht.${race ? ' Strafen: Summe aller vergebenen Strafen, abzüglich Gutschriften.' : ''}${race && !Object.keys(qualiBests).length ? ' Quali-Zeiten gibt es, wenn das Rennen direkt aus dem Qualifying gestartet wurde.' : ''}</p>`;
   }
 
   /** Alle Runden aller Fahrer: Zeile je Runde, schnellste markiert, Boxenstopp markiert */
@@ -1466,17 +1489,8 @@
       const byCtrl = new Map(st.map(s => [s.ctrl, s]));
       const ordered = resultOrder.map(c => byCtrl.get(c)).filter(Boolean);
       const edited = resultOrder.join() !== st.map(s => s.ctrl).join();
-      const lead = st[0];
       // Schnellste Runde des Events: besonders markiert
       const fastestMs = st.reduce((m, s) => (s.best != null && (m == null || s.best < m) ? s.best : m), null);
-      const flCell = s => `<span class="lc-num ${s.best != null && s.best === fastestMs ? 'lc-fl' : ''}">${fmt(s.best)}${s.best != null && s.best === fastestMs ? '<em>Schnellste</em>' : ''}</span>`;
-      const timeCell = s => {
-        if (!race) return fmt(s.best);
-        if (s.status) return '';
-        if (s.ctrl === lead.ctrl) return fmtTotal(s.total);
-        if (s.gapLaps > 0) return `+${s.gapLaps} Rd.`;
-        return s.gap != null ? `+${(s.gap / 1000).toFixed(3).replace('.', ',')}` : '–';
-      };
       const recs = recordCandidates();
       const canSave = !!(window.RecordsUI?.persistRecord && window.isAdmin);
       const recHtml = !recs.length || source.kind === 'view' ? '' : `<section class="lc-res-box">
@@ -1492,7 +1506,8 @@
           <button class="lc-btn ${recState === 'done' ? '' : 'lc-primary'}" data-act="saveRecords" ${recState || !recPick.size || !canEdit() ? 'disabled' : ''}>${recState === 'done' ? 'Rekorde übernommen' : recState === 'saving' ? 'Speichere …' : 'Neue Rekorde übernehmen'}</button>
           ${canSave ? '' : '<p class="lc-note">Speichern geht nur in der App mit Admin-Anmeldung.</p>'}
         </section>`;
-      const tabs = [['result', 'Übersicht'], ['details', 'Tabelle'], ['laps', 'Runden'], ...(race ? [['stats', 'Statistik']] : [])];
+      if (resTab === 'details') resTab = 'result';   // früherer Reiter „Tabelle“ steckt jetzt im Ergebnis
+      const tabs = [['result', 'Ergebnis'], ['laps', 'Runden'], ...(race ? [['stats', 'Statistik']] : [])];
       const tabHtml = `<div class="lc-seg lc-res-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-act="resTab" data-t="${k}" class="${resTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
       const girpNote = girpData && resTab === 'result' ? `<p class="lc-note lc-girp-note">${girpDone || source.kind === 'view' ? 'In G!RP gespeichert' : 'Vorschau G!RP-Änderung'} · ${session.laps} Runden · K ${girpData.k ?? '–'}</p>` : '';
       const head = `<h2>${race ? 'Ergebnis' : session.mode === 'quali' ? 'Qualifying' : 'Training'}</h2>${tabHtml}${girpNote}`;
@@ -1510,29 +1525,14 @@
           ${race && canEdit() && !girpDone ? `<button class="lc-link-btn" data-act="noScore">${noScoreArmed ? 'Wirklich verwerfen?' : 'Nicht werten'}</button>` : ''}
           ${session.mode === 'practice' && source.kind !== 'view' ? '' : '<button class="lc-btn lc-ghost" data-act="close">Schließen</button>'}
         </div>`;
+      const stats = session.stats();
       if (resTab !== 'result') {
-        const stats = session.stats();
-        const page = resTab === 'details' ? detailsHtml(ordered, stats, fastestMs, race) : resTab === 'laps' ? lapsHtml(ordered, stats, fastestMs) : statsHtml(ordered, stats);
+        const page = resTab === 'laps' ? lapsHtml(ordered, stats, fastestMs) : statsHtml(ordered, stats);
         return `<div class="lc-result">${head}${page}${actions}</div>`;
       }
       return `<div class="lc-result">
         ${head}
-        <div class="lc-res-grid ${race ? 'is-race' : ''} ${race && canEdit() && !girpDone ? 'can-move' : ''}">
-          <div class="lc-res-head"><span>Pos</span><span>Auto</span><span>Fahrer</span><span>${race ? 'Runden' : ''}</span><span>${race ? 'Gesamtzeit' : 'Beste Runde'}</span><span>${race ? 'Schnellste Runde' : 'Abstand'}</span><span></span>${race && canEdit() && !girpDone ? '<span>Reihenfolge</span>' : ''}</div>
-          ${ordered.map((s, i) => {
-            const out = s.status === 'dq' ? `DQ${s.dqReason ? ` · ${s.dqReason}` : ''}` : s.status === 'dnf' ? 'DNF' : '';
-            return `<div class="lc-res-row ${out ? 'out' : ''} ${i === 0 ? 'first' : ''}" style="${ctrlStyle(s.ctrl)}">
-              <span class="lc-pos"><span>${i + 1}</span></span>
-              ${carCell(s.carId, carImg(s.carId))}
-              <span class="lc-res-who"><b>${who(s.driverId)}</b>${girpLine(s.ctrl)}</span>
-              <span class="lc-num">${race ? s.laps : ''}</span>
-              ${race ? `<span class="lc-num">${timeCell(s)}</span>` : flCell(s)}
-              ${race ? flCell(s) : `<span class="lc-num">${fmtGap(s)}</span>`}
-              ${out ? `<span class="lc-badge out">${esc(out)}</span>` : s.penaltySec ? `<span class="lc-badge pen">+${sec1(s.penaltySec * 1000)} s</span>` : '<span></span>'}
-              ${race && canEdit() && !girpDone ? `<span class="lc-move"><button class="lc-btn" data-act="move" data-ctrl="${s.ctrl}" data-d="-1" ${i === 0 || girpDone ? 'disabled' : ''} aria-label="nach oben">▲</button><button class="lc-btn" data-act="move" data-ctrl="${s.ctrl}" data-d="1" ${i === ordered.length - 1 || girpDone ? 'disabled' : ''} aria-label="nach unten">▼</button></span>` : ''}
-            </div>`;
-          }).join('')}
-        </div>
+        ${resultTableHtml(ordered, stats, fastestMs, race, { girpLine, canMove: race && canEdit() && !girpDone })}
         ${race && canEdit() && !girpDone ? `<p class="lc-note">${edited ? 'Reihenfolge von Hand geändert. ' : ''}Mit ▲ ▼ korrigierst du die Zielreihenfolge, bevor sie in die G!RP-Wertung geht.</p>` : ''}
         ${recHtml}
         ${actions}

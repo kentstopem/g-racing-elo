@@ -952,3 +952,40 @@ html.lc-open .modal { z-index: 6000; }
   .lc-res-row .lc-badge { font-size: 11px; padding: 2px 5px; margin-right: 6px; }
   .lc-stats-side { flex-direction: column; }
 }
+
+/* Ergebnis: ein Reiter (Übersicht + Tabelle zusammengeführt, Tristan 10.12.).
+   Basis ist die Tabelle; Pos und Fahrer bleiben beim seitlichen Scrollen stehen (iPhone). */
+.lc-rt-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.lc-rt { font-size: clamp(16px, 2.6vh, 30px); }
+.lc-rt td { padding-top: 6px; padding-bottom: 6px; vertical-align: middle; }
+.lc-rt .lc-rt-pos { position: sticky; left: 0; z-index: 2; background: var(--lc-panel); width: 3em; min-width: 44px; font-size: 1.25em; }
+.lc-rt th:first-child { position: sticky; left: 0; z-index: 3; }
+.lc-rt th:nth-child(2) { position: sticky; left: 44px; z-index: 3; }
+.lc-rt .lc-rt-who { position: sticky; left: 44px; z-index: 2; background: var(--cc); color: var(--ct); min-width: 9em; max-width: 16em; white-space: normal; }
+.lc-rt .lc-rt-who > b { display: block; font-size: 1.1em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc-rt .lc-rt-who .lc-girp { display: flex; flex-wrap: wrap; gap: 2px 5px; font-size: 13px; margin-top: 3px; color: var(--ct); }
+.lc-rt .lc-rt-who .lc-badge { display: inline-block; margin-top: 4px; font-size: 13px; padding: 2px 6px; }
+.lc-rt tr.out td.lc-rt-who { opacity: .7; }
+.lc-rt tr.first td.lc-rt-pos { box-shadow: inset 4px 0 0 #D9B44A; color: #D9B44A; }
+.lc-rt .lc-table-car img { height: clamp(34px, 6vh, 64px); max-width: clamp(80px, 12vh, 140px); }
+.lc-rt .lc-rt-time { font-weight: 700; }
+.lc-rt td.fl .lc-fl-tag { display: block; font-style: normal; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--lc-purple); }
+.lc-rt .lc-rt-pos.can-move { width: 92px; min-width: 92px; }
+.lc-rt .lc-rt-pos.can-move b { display: inline-block; min-width: 1.2em; vertical-align: middle; }
+.lc-rt .lc-rt-move { display: inline-flex; flex-direction: column; gap: 4px; vertical-align: middle; margin-left: 6px; }
+.lc-rt .lc-rt-move .lc-btn { min-width: 38px; min-height: 30px; padding: 0; font-size: 14px; line-height: 1; }
+.lc-rt.has-move th:nth-child(2), .lc-rt.has-move .lc-rt-who { left: 92px; }
+@media (max-width: 560px), (max-height: 520px) {
+  .lc-rt { font-size: 15px; }
+  .lc-rt th, .lc-rt td { padding-left: 6px; padding-right: 6px; }
+  .lc-rt .lc-rt-pos { width: 32px; min-width: 32px; font-size: 16px; }
+  .lc-rt th:nth-child(2), .lc-rt .lc-rt-who { left: 32px; }
+  .lc-rt .lc-rt-who { min-width: 7.5em; max-width: 9.5em; }
+  .lc-rt .lc-rt-who .lc-girp { font-size: 11px; flex-direction: column; }
+  .lc-rt .lc-rt-who .lc-girp-car i { display: none; }
+  .lc-rt .lc-table-car img { height: 28px; max-width: 64px; }
+  .lc-rt .lc-rt-pos.can-move { width: 62px; min-width: 62px; }
+  .lc-rt.has-move th:nth-child(2), .lc-rt.has-move .lc-rt-who { left: 62px; }
+  .lc-rt .lc-rt-move { margin-left: 3px; }
+  .lc-rt .lc-rt-move .lc-btn { min-width: 30px; min-height: 26px; font-size: 12px; }
+}
