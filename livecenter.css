@@ -993,3 +993,22 @@ html.lc-open .modal { z-index: 6000; }
   .lc-rt .lc-rt-move { margin-left: 3px; }
   .lc-rt .lc-rt-move .lc-btn { min-width: 30px; min-height: 26px; font-size: 12px; }
 }
+
+/* Ergebnis: G!RP-Zahl ohne Beschriftung unter Fahrer bzw. Auto, Controllerfarbe auch unterm Auto (Tristan 10.12.) */
+.lc-rt .lc-rt-who { min-width: 6.5em; max-width: 11em; }
+.lc-rt .lc-rt-car { background: var(--cc); color: var(--ct); border-left: 1px solid rgba(0,0,0,.18); padding-left: 10px; padding-right: 14px; min-width: 8em; }
+.lc-rt .lc-rt-car img { display: block; margin: 0 auto; height: clamp(40px, 7vh, 72px); max-width: clamp(96px, 15vh, 170px); }
+.lc-rt .lc-girp-one { display: block; margin-top: 4px; font-size: clamp(13px, 1.9vh, 18px); }
+.lc-rt .lc-rt-car .lc-girp-one { text-align: center; }
+.lc-rt tr.out td.lc-rt-car { color: var(--ct); }
+.lc-rt tr.out td.lc-rt-car > * { opacity: .7; }
+@media (max-width: 560px), (max-height: 520px) {
+  .lc-rt .lc-rt-who { min-width: 5.5em; max-width: 7.5em; }
+  .lc-rt .lc-rt-car { min-width: 0; padding-left: 6px; padding-right: 6px; }
+  .lc-rt .lc-rt-car img { height: 30px; max-width: 70px; }
+  .lc-rt .lc-girp-one { font-size: 11px; }
+}
+.lc-rt .lc-rt-who .lc-girp-one { align-items: flex-start; }
+.lc-rt .lc-rt-car .lc-girp-one { display: flex; justify-content: center; }
+.lc-rt .lc-rt-who .lc-girp-one { font-size: clamp(13px, 1.9vh, 18px); }
+@media (max-width: 560px), (max-height: 520px) { .lc-rt .lc-rt-who .lc-girp-one { font-size: 11px; } }

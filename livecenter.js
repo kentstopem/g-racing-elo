@@ -1206,7 +1206,7 @@
    * Pos und Fahrer bleiben beim seitlichen Scrollen stehen (iPhone). Admin: ▲▼ für die Zielreihenfolge,
    * G!RP-Änderung und offene Strafe/DQ stehen in der Fahrerzelle.
    */
-  function resultTableHtml (ordered, stats, fastestMs, race, { girpLine = () => '', canMove = false } = {}) {
+  function resultTableHtml (ordered, stats, fastestMs, race, { girpChip = () => '', canMove = false } = {}) {
     const lead = ordered[0];
     const secGap = ms => `+${(ms / 1000).toFixed(3).replace('.', ',')}`;
     // Strafen sind ganze Sekunden: ohne „,0“ (Tristan 10.12.); falls doch krumm, eine Nachkommastelle
@@ -1239,8 +1239,8 @@
       // Admin: ▲▼ direkt neben der Position (keine eigene Spalte, damit die Tabelle aufs iPad passt)
       const move = canMove ? `<span class="lc-rt-move"><button class="lc-btn" data-act="move" data-ctrl="${s.ctrl}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="nach oben">▲</button><button class="lc-btn" data-act="move" data-ctrl="${s.ctrl}" data-d="1" ${i === ordered.length - 1 ? 'disabled' : ''} aria-label="nach unten">▼</button></span>` : '';
       const fix = `<td class="c lc-rt-pos ${canMove ? 'can-move' : ''}"><b>${i + 1}</b>${move}</td>
-        <td class="l lc-rt-who" style="${ctrlStyle(s.ctrl)}"><b>${who(s.driverId)}</b>${girpLine(s.ctrl)}${badge(s)}</td>
-        <td class="c lc-table-car">${img ? `<img src="${img}" alt="${esc(carName(s.carId))}">` : `<small>${esc(carName(s.carId))}</small>`}</td>`;
+        <td class="l lc-rt-who" style="${ctrlStyle(s.ctrl)}"><b>${who(s.driverId)}</b>${girpChip(s.ctrl, 'd')}${badge(s)}</td>
+        <td class="c lc-table-car lc-rt-car" style="${ctrlStyle(s.ctrl)}">${img ? `<img src="${img}" alt="${esc(carName(s.carId))}">` : `<small>${esc(carName(s.carId))}</small>`}${girpChip(s.ctrl, 'c')}</td>`;
       const avg = `<td>${fmt(stats.avgMs[s.ctrl] != null ? Math.round(stats.avgMs[s.ctrl]) : null)}</td>`;
       const rest = race
         ? `<td class="lc-rt-time">${gapCell(s)}</td><td>${lapsCell(s)}</td>${bestCell(s)}${avg}<td>${s.laps}</td><td>${s.pitStops}</td>
@@ -1482,7 +1482,8 @@
     let girpData = null;   // wird im Ergebnis berechnet, sobald die Reihenfolge feststeht
     // Kästchen: neuer Gesamtwert + Änderung, z. B. „1100 (+6)“
     const chip = (v, total) => (v == null ? '' : `<em>${total ?? ''} (<span class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v)}</span>)</em>`);
-    const girpLine = ctrl => { const g = girpData?.[ctrl]; return g ? `<small class="lc-girp ${girpDone || source.kind === 'view' ? 'saved' : ''}"><span>G!RP ${chip(g.d, g.dNew)}</span><span class="lc-girp-car"><i> · </i>Auto ${chip(g.c, g.cNew)}</span></small>` : ''; };
+    // Ergebnis-Tabelle: nur die Zahl, ohne „G!RP“/„Auto“ – steht unter Fahrer bzw. Auto (Tristan 10.12.)
+    const girpChip = (ctrl, k) => { const g = girpData?.[ctrl]; return g ? `<small class="lc-girp lc-girp-one ${girpDone || source.kind === 'view' ? 'saved' : ''}">${k === 'd' ? chip(g.d, g.dNew) : chip(g.c, g.cNew)}</small>` : ''; };
 
     // ---------- Ergebnis: Reihenfolge korrigierbar, Rekorde übernehmen, G!RP auswerten ----------
     const resultHtml = phase !== 'finished' ? '' : (() => {
@@ -1534,7 +1535,7 @@
       }
       return `<div class="lc-result">
         ${head}
-        ${resultTableHtml(ordered, stats, fastestMs, race, { girpLine, canMove: race && canEdit() && !girpDone })}
+        ${resultTableHtml(ordered, stats, fastestMs, race, { girpChip, canMove: race && canEdit() && !girpDone })}
         ${race && canEdit() && !girpDone ? `<p class="lc-note">${edited ? 'Reihenfolge von Hand geändert. ' : ''}Mit ▲ ▼ korrigierst du die Zielreihenfolge, bevor sie in die G!RP-Wertung geht.</p>` : ''}
         ${recHtml}
         ${actions}
