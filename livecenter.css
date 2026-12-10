@@ -1012,3 +1012,5 @@ html.lc-open .modal { z-index: 6000; }
 .lc-rt .lc-rt-car .lc-girp-one { display: flex; justify-content: center; }
 .lc-rt .lc-rt-who .lc-girp-one { font-size: clamp(13px, 1.9vh, 18px); }
 @media (max-width: 560px), (max-height: 520px) { .lc-rt .lc-rt-who .lc-girp-one { font-size: 11px; } }
+/* Grund (DQ) bzw. offene Strafe klein unter dem Wert, ohne die Spalte zu verbreitern */
+.lc-rt .lc-rt-sub { display: block; font-size: 11px; font-weight: 600; line-height: 1.15; color: var(--lc-muted); white-space: normal; max-width: 7em; margin-left: auto; }

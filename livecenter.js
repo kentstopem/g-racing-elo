@@ -1212,7 +1212,9 @@
     // Strafen sind ganze Sekunden: ohne „,0“ (Tristan 10.12.); falls doch krumm, eine Nachkommastelle
     const secWhole = v => (Number.isInteger(+v) ? String(+v) : sec1(v * 1000));
     const gapCell = s => {
-      if (s.status) return s.status === 'dq' ? 'DQ' : 'DNF';
+      // DQ/DNF: Grund klein darunter statt als Hinweis beim Fahrer (Tristan 10.12.)
+      if (s.status === 'dq') return `DQ${s.dqReason ? `<small class="lc-rt-sub">${esc(s.dqReason)}</small>` : ''}`;
+      if (s.status) return 'DNF';
       if (!race) return s.ctrl === lead.ctrl ? '–' : fmtGap(s);
       const win = session.standings()[0];
       if (s.ctrl === win.ctrl) return fmtTotal(s.total);
@@ -1227,10 +1229,6 @@
       const fl = s.best != null && s.best === fastestMs;
       return `<td class="${fl ? 'fl' : ''}" ${fl ? 'title="Schnellste Runde"' : ''}>${fmt(s.best)}</td>`;   // Farbe reicht (Tristan 10.12.)
     };
-    const badge = s => {
-      const out = s.status === 'dq' ? `DQ${s.dqReason ? ` · ${s.dqReason}` : ''}` : s.status === 'dnf' ? 'DNF' : '';
-      return out ? `<span class="lc-badge out">${esc(out)}</span>` : s.penaltySec ? `<span class="lc-badge pen">+${secWhole(s.penaltySec)} s offen</span>` : '';
-    };
     const head = race
       ? '<th class="c">Pos</th><th class="l">Fahrer</th><th class="c">Auto</th><th>Zeit</th><th>Abstand</th><th>Beste</th><th>Ø Runde</th><th>Runden</th><th>Stopps</th><th>Strafen</th><th>Quali</th>'
       : '<th class="c">Pos</th><th class="l">Fahrer</th><th class="c">Auto</th><th>Beste</th><th>Abstand</th><th>Ø Runde</th><th>Runden</th>';
@@ -1239,12 +1237,12 @@
       // Admin: ▲▼ direkt neben der Position (keine eigene Spalte, damit die Tabelle aufs iPad passt)
       const move = canMove ? `<span class="lc-rt-move"><button class="lc-btn" data-act="move" data-ctrl="${s.ctrl}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="nach oben">▲</button><button class="lc-btn" data-act="move" data-ctrl="${s.ctrl}" data-d="1" ${i === ordered.length - 1 ? 'disabled' : ''} aria-label="nach unten">▼</button></span>` : '';
       const fix = `<td class="c lc-rt-pos ${canMove ? 'can-move' : ''}"><b>${i + 1}</b>${move}</td>
-        <td class="l lc-rt-who" style="${ctrlStyle(s.ctrl)}"><b>${who(s.driverId)}</b>${girpChip(s.ctrl, 'd')}${badge(s)}</td>
+        <td class="l lc-rt-who" style="${ctrlStyle(s.ctrl)}"><b>${who(s.driverId)}</b>${girpChip(s.ctrl, 'd')}</td>
         <td class="c lc-table-car lc-rt-car" style="${ctrlStyle(s.ctrl)}">${img ? `<img src="${img}" alt="${esc(carName(s.carId))}">` : `<small>${esc(carName(s.carId))}</small>`}${girpChip(s.ctrl, 'c')}</td>`;
       const avg = `<td>${fmt(stats.avgMs[s.ctrl] != null ? Math.round(stats.avgMs[s.ctrl]) : null)}</td>`;
       const rest = race
         ? `<td class="lc-rt-time">${gapCell(s)}</td><td>${lapsCell(s)}</td>${bestCell(s)}${avg}<td>${s.laps}</td><td>${s.pitStops}</td>
-           <td>${s.penaltyTotalSec ? `${secWhole(s.penaltyTotalSec)} s` : '–'}</td><td>${fmt(q(s) ?? null)}</td>`
+           <td>${s.penaltyTotalSec ? `${secWhole(s.penaltyTotalSec)} s` : '–'}${!s.status && s.penaltySec ? `<small class="lc-rt-sub">+${secWhole(s.penaltySec)} s offen</small>` : ''}</td><td>${fmt(q(s) ?? null)}</td>`
         : `${bestCell(s)}<td>${gapCell(s)}</td>${avg}<td>${s.laps}</td>`;
       return `<tr class="${s.status ? 'out' : ''} ${i === 0 ? 'first' : ''}">${fix}${rest}</tr>`;
     };
@@ -1510,7 +1508,7 @@
           ${canSave ? '' : '<p class="lc-note">Speichern geht nur in der App mit Admin-Anmeldung.</p>'}
         </section>`;
       if (resTab === 'details') resTab = 'result';   // früherer Reiter „Tabelle“ steckt jetzt im Ergebnis
-      const tabs = [['result', 'Ergebnis'], ['laps', 'Runden'], ...(race ? [['stats', 'Statistik']] : [])];
+      const tabs = [['result', 'Übersicht'], ['laps', 'Runden'], ...(race ? [['stats', 'Statistik']] : [])];
       const tabHtml = `<div class="lc-seg lc-res-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-act="resTab" data-t="${k}" class="${resTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
       const girpNote = girpData && resTab === 'result' ? `<p class="lc-note lc-girp-note">${girpDone || source.kind === 'view' ? 'In G!RP gespeichert' : 'Vorschau G!RP-Änderung'} · ${session.laps} Runden · K ${girpData.k ?? '–'}</p>` : '';
       const head = `<h2>${race ? 'Ergebnis' : session.mode === 'quali' ? 'Qualifying' : 'Training'}</h2>${tabHtml}${girpNote}`;
