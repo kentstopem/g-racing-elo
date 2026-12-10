@@ -669,7 +669,9 @@
     /** Gesamtzeit im Ziel inkl. nicht abgesessener Strafen */
     totalMs (c) {
       if (c.finishT == null || this.goT == null) return null;
-      return c.finishT - this.goT - this.redTotalMs + c.penaltyMs;
+      // nur Unterbrechungen bis zur eigenen Zieldurchfahrt abziehen: Rote Flaggen, nachdem jemand schon
+      // im Ziel war, betreffen nur die noch Fahrenden (sonst wirken die Abstände viel zu groß, Tristan 10.12.)
+      return this.raceTime(c.finishT) - this.raceTime(this.goT) + c.penaltyMs;
     }
 
     /**
