@@ -1525,13 +1525,13 @@
           ${session.mode === 'quali' && canEdit() ? `<button class="lc-btn lc-primary lc-big" data-act="raceFromQuali">Rennen mit ${cfg.raceLaps} Runden starten</button>
             <span class="lc-laps-adj"><button class="lc-btn" data-act="raceLaps" data-d="-1" aria-label="eine Runde weniger">−</button><button class="lc-btn" data-act="raceLaps" data-d="1" aria-label="eine Runde mehr">+</button></span>` : ''}
           ${session.mode !== 'practice' && canEdit() && !girpDone ? `<button class="lc-btn" data-act="restartNow">${restartLabel()}</button>` : ''}
-          ${source.kind === 'view' || (race && girpDone && canEdit()) ? '' : '<button class="lc-btn" data-act="again">Zurück zur Vorbereitung</button>'}
+          ${source.kind === 'view' ? '' : '<button class="lc-btn" data-act="again">Zurück zur Vorbereitung</button>'}
           ${race && girpDone && canEdit() ? `<div class="lc-next"><span>Nächstes Rennen</span>
             <button class="lc-btn" data-act="next" data-how="same">Gleiche Paarungen</button>
             <button class="lc-btn" data-act="next" data-how="swap">Autos rotieren</button>
             <button class="lc-btn lc-primary" data-act="next" data-how="new">Neue Zuteilung</button></div>` : ''}
           ${race && canEdit() && !girpDone ? `<button class="lc-link-btn" data-act="noScore">${noScoreArmed ? 'Wirklich verwerfen?' : 'Nicht werten'}</button>` : ''}
-          ${session.mode === 'practice' && source.kind !== 'view' ? '' : '<button class="lc-btn lc-ghost" data-act="close">Schließen</button>'}
+          ${source.kind === 'view' ? '<button class="lc-btn lc-ghost" data-act="close">Schließen</button>' : ''}
         </div>`;
       const stats = session.stats();
       if (resTab !== 'result') {
