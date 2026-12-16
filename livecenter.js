@@ -1056,6 +1056,11 @@
   // Diese Ansagen werden nicht verworfen, sondern nachgeholt, wenn gerade Wichtigeres läuft
   // (und unterbrechen sich nicht gegenseitig: Platz 2 und Platz 3 kurz hintereinander)
   const WAIT = new Set(['finishPlace', 'status', 'qualiDone', 'noSignal', 'fuelCritical']);
+  // Countdown-Ansage um die Geräte-Verzögerung aus dem Setup später (Mac schneller als iPad, Tristan 16.12.)
+  function sayCount (type, key) {
+    const ms = window.Voice?.countDelay?.() || 0;
+    if (ms > 0) setTimeout(() => say(type, key), ms); else say(type, key);
+  }
   function say (type, key, driverId, tries = 0, carId = null) {
     if (!voiceOn || !window.Voice) return;
     if (type === 'qualiDone' && (session?.phase === 'finished' || tries && session?.mode !== 'quali')) return;   // nach der Pole nicht mehr nachholen
@@ -1085,14 +1090,14 @@
     const name = d?.driverId != null ? driverName(d.driverId) : '';
     switch (type) {
       case 'lights': {
-        say(type, `count_${6 - d.step}`);
+        sayCount(type, `count_${6 - d.step}`);
         const tNow = performance.now();
         if (lightsAt && tNow - lightsAt > 300 && tNow - lightsAt < 2500) lightsGap = tNow - lightsAt;
         lightsAt = tNow;
         break;
       }
       case 'go':
-        say(type, 'count_go');
+        sayCount(type, 'count_go');
         if (!d.restart && startWall == null) startWall = Date.now();
         // Ton läuft eine CU-Stufe früher (Bluetooth/Ton-Verzögerung), die Anzeige soll zur echten Ampel passen:
         // „LOS!“ erst einen Ampelschritt später zeigen (Tristan 05.12.)

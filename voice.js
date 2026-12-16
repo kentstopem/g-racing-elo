@@ -374,6 +374,19 @@
   /** Nur das Fahrzeug, z. B. beim Auslosen */
   const sayCar = carId => say({ car: carId });
 
+  /** Countdown-Ansage verzögern (ms), nur auf diesem Gerät: schnelle Geräte (Mac) wären sonst vor der Ampel */
+  const COUNT_DELAY_KEY = 'grp.countDelayMs';
+  function countDelay () {
+    let v = 0;
+    try { v = Number(localStorage.getItem(COUNT_DELAY_KEY)) || 0; } catch (e) {}
+    return Math.max(0, Math.min(1500, Math.round(v)));
+  }
+  function setCountDelay (ms) {
+    const v = Math.max(0, Math.min(1500, Math.round(Number(ms) || 0)));
+    try { localStorage.setItem(COUNT_DELAY_KEY, String(v)); } catch (e) {}
+    return v;
+  }
+
   /** Alle festen Ansagen vorladen (landen im Offline-Cache des Service Workers). */
   async function preload () {
     const man = await loadManifest();
@@ -383,6 +396,6 @@
 
   window.Voice = {
     VOICES, PHRASES, NAME_POS, announce, RATE, voice, savedText, spokenText, listText, azureConfig, setAzureConfig, synthesize,
-    loadManifest, phraseSrc, nameSrc, carSrc, carNumber, carSpoken, say, sayCar, announceCar, playSources, stop, preload, trimTail
+    loadManifest, phraseSrc, nameSrc, carSrc, carNumber, carSpoken, say, sayCar, announceCar, playSources, stop, preload, trimTail, countDelay, setCountDelay
   };
 })();
