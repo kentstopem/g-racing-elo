@@ -1,9 +1,12 @@
-// version.js – Versionsanzeige „3.3.r<Release>“
-// APP_VERSION_BASE pflegst du von Hand (z. B. '2.1' bei größeren Änderungen).
-// APP_RELEASE setzt der GitHub-Workflow beim Veröffentlichen automatisch auf die
-// Anzahl der Commits in main (git rev-list --count HEAD). Lokal bleibt es null → „dev“.
+// version.js – Versionsanzeige „3.3.<Build>“
+// APP_VERSION_BASE pflegst du von Hand (z. B. '3.4' bei größeren Änderungen).
+// Beim Veröffentlichen setzt der GitHub-Workflow automatisch:
+//   APP_BUILD   = Commits seit dem Commit, der APP_VERSION_BASE zuletzt geändert hat (3.3.0, 3.3.1, …)
+//   APP_RELEASE = Anzahl aller Commits in main – nur intern fürs Auto-Update (steigt immer weiter)
+// Lokal bleiben beide null → „dev“.
 window.APP_VERSION_BASE = '3.3';
 window.APP_RELEASE = null;
-window.APP_VERSION = `${window.APP_VERSION_BASE}.r${window.APP_RELEASE ?? 'dev'}`;
+window.APP_BUILD = null;
+window.APP_VERSION = `${window.APP_VERSION_BASE}.${window.APP_BUILD ?? 'dev'}`;
 // Sofort in die Fußzeile schreiben (das Skript steht nach der Fußzeile), damit beim Laden keine alte Nummer aufblitzt
 { const el = document.getElementById('appVersion'); if (el) el.textContent = window.APP_VERSION; }

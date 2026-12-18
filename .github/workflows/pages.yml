@@ -1,6 +1,6 @@
 # Veröffentlicht die App auf GitHub Pages.
 # Vorher laufen die Tests; schlagen sie fehl, wird nichts veröffentlicht.
-# Die Release-Nummer (r<n>) ist die Anzahl der Commits in main.
+# Angezeigte Version: <APP_VERSION_BASE>.<Commits seit Beginn der Unterversion>; intern zählt die Release-Nummer alle Commits in main (Auto-Update).
 name: Tests & Veröffentlichung
 
 on:
@@ -37,8 +37,12 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           RELEASE=$(git rev-list --count HEAD)
-          echo "Release r$RELEASE"
+          # Build = Commits seit dem Beginn der Unterversion (letzte Änderung an APP_VERSION_BASE)
+          BASE_COMMIT=$(git log -1 --format=%H -G"APP_VERSION_BASE = " -- version.js)
+          BUILD=$(git rev-list --count "$BASE_COMMIT"..HEAD)
+          echo "Release r$RELEASE, Version $(grep -o "APP_VERSION_BASE = '[^']*'" version.js | cut -d"'" -f2).$BUILD"
           sed -i "s/window.APP_RELEASE = null;/window.APP_RELEASE = $RELEASE;/" version.js
+          sed -i "s/window.APP_BUILD = null;/window.APP_BUILD = $BUILD;/" version.js
           # neuer Cache-Name, damit installierte Apps die neue Version sicher laden
           sed -i "s/const CACHE = '[^']*';/const CACHE = 'grp-r$RELEASE';/" sw.js
           rm -rf tests .github package.json
