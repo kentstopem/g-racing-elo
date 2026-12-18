@@ -185,6 +185,7 @@
       this.drift = 0;            // so weit liegt die Zeitachse der Runden hinter performance.now() zurück
       this.pit = {};
       this.prevStart = null;
+      this.prevMode = null;      // Statuswert „mode“ der CU (Neustart erkennen)
       this.counting = false;     // Countdown der CU läuft
       this.want = null;          // null | 'start' | 'release' | 'hold'
       this.lastSend = 0;
@@ -306,6 +307,12 @@
         return;
       }
       if (ev.type !== 'status') return;
+      // Kurzschluss: Die CU startet dabei komplett neu (Session-Log 18.12.2026: Statuswert „mode“ springt von 4 auf 0,
+      // Uhr beginnt bei 0, alle Box-Bits sind weg). Sofort Rote Flagge (Tristan 18.12.); wer in der Box stand, wird
+      // vor den Box-Sensor gesetzt und fährt beim Weiterfahren nochmal drüber.
+      const pm = this.prevMode;
+      this.prevMode = ev.mode;
+      if (pm != null && pm !== 0 && ev.mode === 0) this.emit({ type: 'short' });   // Box-Bits fallen danach normal weg
       const st = ev.start, prev = this.prevStart;
       this.prevStart = st;
       if (prev !== st && prev != null) {

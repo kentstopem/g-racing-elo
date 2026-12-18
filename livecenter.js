@@ -1433,7 +1433,7 @@
 
     // Rote Flagge: im Rennen sofort der Strafendialog. Keiner, einer oder mehrere Fahrer – je eine eigene Strafe.
     const redHtml = phase !== 'red' ? '' : race ? `<div class="lc-red lc-red-pen">
-        <div class="lc-red-head"><div class="lc-red-title">ROTE FLAGGE</div><p>${redReason === 'short' ? 'Kurzschluss – Strom ist aus.' : redReason === 'crash' ? 'Verbindung war weg – Rennen wiederhergestellt.' : 'Rennen unterbrochen.'} ${canEdit() ? 'Strafen in Sekunden vergeben, Fahrzeuge einsetzen, dann „Weiter geht\'s“.' : 'Weiter geht es, sobald der Admin freigibt.'}</p></div>
+        <div class="lc-red-head"><div class="lc-red-title">ROTE FLAGGE</div><p>${redReason === 'short' ? 'Kurzschluss – die CU ist neu gestartet. Wer in der Box stand: Auto vor den Box-Sensor setzen.' : redReason === 'crash' ? 'Verbindung war weg – Rennen wiederhergestellt.' : 'Rennen unterbrochen.'} ${canEdit() ? 'Strafen in Sekunden vergeben, Fahrzeuge einsetzen, dann „Weiter geht\'s“.' : 'Weiter geht es, sobald der Admin freigibt.'}</p></div>
         <div class="lc-pen-list">${st.map(s => {
           const sel = redPen[s.ctrl] || 0;
           const out = s.status;
@@ -1471,7 +1471,7 @@
         ${redTableHtml}
       </div>` : `<div class="lc-red">
         <div class="lc-red-title">ROTE FLAGGE</div>
-        <p>${redReason === 'short' ? 'Kurzschluss – Strom ist aus.' : redReason === 'crash' ? 'Verbindung war weg – Sitzung wiederhergestellt.' : 'Unterbrochen.'} Fahrzeuge wieder einsetzen.</p>
+        <p>${redReason === 'short' ? 'Kurzschluss – die CU ist neu gestartet. Wer in der Box stand: Auto vor den Box-Sensor setzen.' : redReason === 'crash' ? 'Verbindung war weg – Sitzung wiederhergestellt.' : 'Unterbrochen.'} Fahrzeuge wieder einsetzen.</p>
         ${redOpenHtml()}
         ${canEdit() ? `<div class="lc-red-actions">
           <button class="lc-btn lc-big lc-white" data-act="resume" ${source?.trackOpen ? 'disabled title="Erst zurück zu Rot"' : ''}>Weiter</button>

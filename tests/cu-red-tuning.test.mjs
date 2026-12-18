@@ -103,3 +103,19 @@ test('Sitzung öffnen bei freier Strecke: nur EIN START (sonst startet die CU ih
   assert.deepEqual(sent.filter(c => c === 'press:START'), ['press:START'], 'kein zweites START vor der Wiederholzeit');
   src.close();
 });
+
+test('Kurzschluss: CU startet neu (mode 4 → 0) → Rote Flagge „short“, einmal', () => {
+  const { ctx, hub, run } = load();
+  run(1000);
+  hub.lastStatus = { start: 0, mode: 4 };
+  const src = new ctx.LiveCU.CuSource();
+  const evs = []; src.on(e => evs.push(e.type));
+  src.onCu({ type: 'status', start: 0, mode: 4, pit: [true, false] });
+  src.onCu({ type: 'status', start: 0, mode: 4, pit: [true, false] });
+  assert.ok(!evs.includes('short'), 'erste Meldung und gleicher Modus: nichts');
+  src.onCu({ type: 'status', start: 0, mode: 0, pit: [false, false] });
+  src.onCu({ type: 'status', start: 0, mode: 0, pit: [false, false] });
+  assert.equal(evs.filter(t => t === 'short').length, 1);
+  assert.ok(evs.includes('pit'), 'Box-Bit fällt normal weg');
+  src.close();
+});
