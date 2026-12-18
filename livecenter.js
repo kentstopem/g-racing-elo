@@ -50,6 +50,7 @@
   let resTab = 'result';       // Ergebnis-Seite: result | details | laps | stats
   let discardArmed = false;   // „Verwerfen“ der gesicherten Sitzung zweimal tippen
   let tuneTimers = {};         // Regler → Timer: Tuning erst kurz nach dem letzten Tipp senden
+  let boxCheck = new Set();   // Kurzschluss: Regler, die beim CU-Neustart in der Box standen → „Box prüfen“ (Tristan 18.12.)
   let redSwapped = new Set();  // Rote Flagge: Regler mit getauschtem Auto (Tuning-Kachel im Dialog)
   let redTuneWait = new Set(); // Rote Flagge: Tuning wartet, bis die Strecke frei und das Auto gebunden ist
   let redBound = false;        // Rote Flagge: „Auto gebunden – Tuning senden“ getippt (erst dann geht Tuning raus)
@@ -1129,12 +1130,13 @@
       case 'finish': if (session.mode === 'race' && (d.position === 2 || d.position === 3)) say('finishPlace', `place_${d.position}`, d.driverId); break;
       case 'halfway': say(type, 'halfway'); note(null, 'Halbzeit'); break;
       case 'fiveToGo': say(type, 'five_to_go'); note(null, 'Noch 5 Runden'); break;
-      case 'pitIn': say(type, 'in_pit', d.driverId); break;
+      case 'pitIn': boxCheck.delete(d.ctrl); say(type, 'in_pit', d.driverId); break;
       case 'refueled': say(type, 'refueled', d.driverId); break;
       case 'penalty': note(d.ctrl, `${name}: ${d.reason} +${d.sec} s`, 'warn'); break;
       case 'penaltyServed': say(type, 'penalty_served', d.driverId); note(d.ctrl, `${name}: Strafe abgesessen`); break;
       case 'falseStart': say(type, 'false_start', d.driverId); break;
-      case 'redFlag': say(type, 'red_flag'); source?.stopCars(); session.lightsRunning = false; redSwapped = new Set(); redTuneWait = new Set(); redBound = false;
+      case 'redFlag': boxCheck = d.reason === 'short' ? new Set([...session.cars.values()].filter(c => c.inPit).map(c => c.ctrl)) : new Set();
+        say(type, 'red_flag'); source?.stopCars(); session.lightsRunning = false; redSwapped = new Set(); redTuneWait = new Set(); redBound = false;
         // Buzzer während der Startampel (vor dem ersten Los): zurück in die Startaufstellung mit „Rennen starten“ statt hängen zu bleiben
         if (d.beforeStart) session.start(source.now()); redReason = d.reason; redPen = {}; menuCtrl = null; note(null, { short: 'Rote Flagge – Kurzschluss', falseStart: 'Rote Flagge – Fehlstart', buzzer: 'Rote Flagge – Buzzer' }[d.reason] || 'Rote Flagge', 'red'); break;
       case 'resume':
@@ -1433,11 +1435,11 @@
 
     // Rote Flagge: im Rennen sofort der Strafendialog. Keiner, einer oder mehrere Fahrer – je eine eigene Strafe.
     const redHtml = phase !== 'red' ? '' : race ? `<div class="lc-red lc-red-pen">
-        <div class="lc-red-head"><div class="lc-red-title">ROTE FLAGGE</div><p>${redReason === 'short' ? 'Kurzschluss – die CU ist neu gestartet. Wer in der Box stand: Auto vor den Box-Sensor setzen.' : redReason === 'crash' ? 'Verbindung war weg – Rennen wiederhergestellt.' : 'Rennen unterbrochen.'} ${canEdit() ? 'Strafen in Sekunden vergeben, Fahrzeuge einsetzen, dann „Weiter geht\'s“.' : 'Weiter geht es, sobald der Admin freigibt.'}</p></div>
+        <div class="lc-red-head"><div class="lc-red-title">ROTE FLAGGE</div><p>${redReason === 'short' ? 'Kurzschluss – die CU ist neu gestartet.' : redReason === 'crash' ? 'Verbindung war weg – Rennen wiederhergestellt.' : 'Rennen unterbrochen.'} ${canEdit() ? 'Strafen in Sekunden vergeben, Fahrzeuge einsetzen, dann „Weiter geht\'s“.' : 'Weiter geht es, sobald der Admin freigibt.'}</p></div>
         <div class="lc-pen-list">${st.map(s => {
           const sel = redPen[s.ctrl] || 0;
           const out = s.status;
-          const state = s.inPit ? `<em class="lc-pen-pit">Box ${sec1(s.pitStandMs)} s</em>` : '';
+          const state = s.inPit ? `<em class="lc-pen-pit">Box ${sec1(s.pitStandMs)} s</em>` : boxCheck.has(s.ctrl) ? '<em class="lc-pen-pit">Box prüfen</em>' : '';
           const gap = out ? '' : s.pos === 1 ? `Rd. ${s.laps}` : fmtGap(s);
           return `<div class="lc-pen-row ${sel ? 'on' : ''} ${out ? 'out' : ''}" style="${ctrlStyle(s.ctrl)}">
             <span class="lc-pen-pos">${out ? '–' : s.pos}</span>
@@ -1471,7 +1473,7 @@
         ${redTableHtml}
       </div>` : `<div class="lc-red">
         <div class="lc-red-title">ROTE FLAGGE</div>
-        <p>${redReason === 'short' ? 'Kurzschluss – die CU ist neu gestartet. Wer in der Box stand: Auto vor den Box-Sensor setzen.' : redReason === 'crash' ? 'Verbindung war weg – Sitzung wiederhergestellt.' : 'Unterbrochen.'} Fahrzeuge wieder einsetzen.</p>
+        <p>${redReason === 'short' ? 'Kurzschluss – die CU ist neu gestartet.' : redReason === 'crash' ? 'Verbindung war weg – Sitzung wiederhergestellt.' : 'Unterbrochen.'} Fahrzeuge wieder einsetzen.${[...boxCheck].filter(c => !session.cars.get(c)?.inPit).map(c => ` <em class="lc-pen-pit">${esc(driverName(session.cars.get(c)?.driverId))}: Box prüfen</em>`).join('')}</p>
         ${redOpenHtml()}
         ${canEdit() ? `<div class="lc-red-actions">
           <button class="lc-btn lc-big lc-white" data-act="resume" ${source?.trackOpen ? 'disabled title="Erst zurück zu Rot"' : ''}>Weiter</button>
