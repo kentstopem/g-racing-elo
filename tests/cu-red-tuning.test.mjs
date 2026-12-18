@@ -90,3 +90,16 @@ test('Rote Flagge: zweiter Buzzer startet Ampel → kein ESC, Hinweis, danach so
   assert.equal(sent.at(-1), 'press:START', 'sofort, ohne auf die Schleife zu warten');
   src.close();
 });
+
+test('Sitzung öffnen bei freier Strecke: nur EIN START (sonst startet die CU ihre eigene Ampel, Log 17./18.12.)', () => {
+  const { ctx, hub, sent, run } = load();
+  hub.lastStatus = { start: 0 };
+  run(1000);                                              // App läuft schon eine Weile
+  const src = new ctx.LiveCU.CuSource();
+  src.stopCars();                                         // → START (0 → 1)
+  src.onCu({ type: 'status', start: 0, pit: [] });        // erste Statusmeldung der neuen Sitzung, CU noch auf 0
+  assert.deepEqual(sent.filter(c => c === 'press:START'), ['press:START']);
+  run(300);
+  assert.deepEqual(sent.filter(c => c === 'press:START'), ['press:START'], 'kein zweites START vor der Wiederholzeit');
+  src.close();
+});

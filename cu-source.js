@@ -326,7 +326,9 @@
       }
       if (st === 1) this.foreignWarned = false;
       // Rote Flagge: Ist die Strecke frei geworden (Ampel nach Doppel-Buzzer durch), ohne Wartezeit zurück auf Rot
-      if (this.want === 'hold' && st === 0 && prev !== 0) { this.lastSend = 0; this.drive(); }
+      // Nur direkt nach einer Ampel (2–7 → 0): Beim Öffnen einer Sitzung (prev null) gingen sonst zwei START
+      // kurz hintereinander raus und die CU startete ihre eigene Ampel (Session-Log 17./18.12.2026).
+      if (this.want === 'hold' && st === 0 && prev >= 2 && prev <= 7) { this.lastSend = 0; this.drive(); }
       ev.pit.forEach((inPit, i) => {
         const ctrl = i + 1;
         if (!!this.pit[ctrl] === inPit) return;
