@@ -399,8 +399,9 @@ html.lc-open, html.lc-open body { overflow: hidden; }
 .lc-pitmark { font-style: normal; display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: #FFC94D; color: #2B2000; vertical-align: middle; }
 .lc-legend { color: var(--lc-muted); font-size: 14px; }
 .lc-legend .fl { color: var(--lc-purple); font-weight: 700; } .lc-legend .pb { color: var(--lc-green); } .lc-legend .int { font-style: italic; }
-.lc-stats { width: min(1300px, 100%); display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); gap: 16px; }
-.lc-stats-side { display: flex; flex-direction: column; gap: 16px; }
+/* Entwicklung der Position oben über die ganze Breite, darunter drei Balken-Panels nebeneinander (Tristan 20.12.) */
+.lc-stats { width: min(1300px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.lc-stats-side { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .lc-chart { background: var(--lc-panel); border: 1px solid var(--lc-line); border-radius: 12px; padding: 12px 16px; }
 .lc-chart h3 { margin: 0 0 10px; }
 .lc-chart svg { width: 100%; height: auto; display: block; }
@@ -408,12 +409,11 @@ html.lc-open, html.lc-open body { overflow: hidden; }
 .lc-axis { fill: var(--lc-muted); font-size: 14px; }
 .lc-line-label { fill: var(--lc-text); font-size: 15px; font-weight: 700; }
 .lc-line-black { stroke: #000; filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)); }
-.lc-bar-row { display: grid; grid-template-columns: minmax(90px, 40%) 1fr 36px; align-items: center; gap: 10px; min-height: 34px; font-size: 16px; }
+.lc-bar-row { display: grid; grid-template-columns: minmax(90px, 40%) 1fr 48px; align-items: center; gap: 10px; min-height: 34px; font-size: 16px; }
 .lc-bar-row .lc-st-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-bar-track { height: 18px; }
 .lc-bar-track i { display: block; height: 100%; min-width: 2px; background: var(--cc); border-radius: 0 4px 4px 0; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
 .lc-bar-row b { text-align: right; font-variant-numeric: tabular-nums; }
-@media (max-width: 1150px) { .lc-stats { grid-template-columns: 1fr; } .lc-stats-side { flex-direction: row; } .lc-stats-side .lc-chart { flex: 1; min-width: 0; } }
 .lc-chart-wide svg { max-height: 46vh; }
 .lc-credit { background: #2E7D4F; border-color: #2E7D4F; color: #fff; }
 .lc-credit-sm { min-height: 36px; padding: 0 10px; font-size: 15px; }
@@ -950,7 +950,7 @@ html.lc-open .modal { z-index: 6000; }
   .lc-girp-note { margin: 0 0 6px; }
   .lc-res-row > .lc-num { padding-right: 8px; }
   .lc-res-row .lc-badge { font-size: 11px; padding: 2px 5px; margin-right: 6px; }
-  .lc-stats-side { flex-direction: column; }
+  .lc-stats-side { grid-template-columns: 1fr; }
 }
 
 /* Ergebnis: ein Reiter (Übersicht + Tabelle zusammengeführt, Tristan 10.12.).

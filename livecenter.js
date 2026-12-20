@@ -47,7 +47,7 @@
   let girpDone = false;
   let startWall = null;        // Uhrzeit (Date.now) beim ersten „Los“ – wird als Rennbeginn gespeichert
   let baseRecords = [];        // Rekorde dieser Strecke beim Start der Sitzung
-  let resTab = 'result';       // Ergebnis-Seite: result | details | laps | stats
+  let resTab = 'result';       // Ergebnis-Seite: result | quali | stats | laps
   let discardArmed = false;   // „Verwerfen“ der gesicherten Sitzung zweimal tippen
   let tuneTimers = {};         // Regler → Timer: Tuning erst kurz nach dem letzten Tipp senden
   let boxCheck = new Set();   // Kurzschluss: Regler, die beim CU-Neustart in der Box standen → „Box prüfen“ (Tristan 18.12.)
@@ -57,6 +57,7 @@
   let tuneOk = {};             // Regler → true, nach dem Senden (Anzeige gleich wie „gesendet“)
   let dmgPanel = null;          // Schaden melden: { ctrl, type, note, step: 'pick' | 'swap' }
   let qualiBests = {};         // beste Quali-Runde je Paarung ("driverId|carId" → ms), fürs Rennen danach
+  let qualiResult = null;      // Quali-Ergebnis fürs Rennen danach (Reiter „Quali“, Tristan 20.12.): [{ ctrl, driverId, carId, best, laps, avg, status }]
 
   // ---------- Daten aus der App ----------
   const appData = () => window.appData || {};
@@ -592,7 +593,7 @@
     if (!entries.length) return;
     const notAllowed = entries.map(e => (appData().cars || []).find(c => c.id === e.carId)).filter(c => c && !allowedIn(c, mode));
     if (notAllowed.length) { window.Helpers.showToast?.(`Nur im Training: ${notAllowed.map(c => c.name).join(', ')}`); return; }
-    if (!fromQuali) qualiBests = {};
+    if (!fromQuali) { qualiBests = {}; qualiResult = null; }
     stopSession();   // erst die alte Sitzung (z. B. Quali) schließen, sonst beendet das gleich das neue Log
     window.SessionLog?.start({ mode, laps: mode === 'race' ? cfg.raceLaps : mode === 'quali' ? cfg.qualiLaps : 0, source: cfg.source, fromQuali, ctrls: entries.map(e => e.ctrl), drivers: entries.map(e => String(e.driverId)), cars: entries.map(e => String(e.carId)) });
     delete cfg.hint; saveCfg();
@@ -653,7 +654,7 @@
     if (!session || !source || (!force && Date.now() - snapAt < 1000)) return;
     snapAt = Date.now();
     try {
-      localStorage.setItem(SNAP, JSON.stringify({ at: snapAt, snap: session.snapshot(source.now()), qualiBests, baseRecords, redReason, startWall, lightsRunning: false }));
+      localStorage.setItem(SNAP, JSON.stringify({ at: snapAt, snap: session.snapshot(source.now()), qualiBests, qualiResult, baseRecords, redReason, startWall, lightsRunning: false }));
     } catch (e) { console.warn('Sicherung fehlgeschlagen', e); }
   }
   function readSnap () {
@@ -667,6 +668,7 @@
     const records = saved.snap.opts.records || [];
     const entries = saved.snap.cars.map(c => ({ ctrl: c.ctrl, driverId: c.driverId, carId: c.carId }));
     qualiBests = saved.qualiBests || {};
+    qualiResult = saved.qualiResult || null;
     baseRecords = saved.baseRecords || records.slice();
     resTab = 'result'; redPen = {}; endArmed = 0; resultOrder = null; recPick = new Set(); recState = ''; girpDone = false; girpShown = null;
     startWall = saved.startWall || null;
@@ -992,7 +994,8 @@
     });
     ['goT', 'redAt', 'endT'].forEach(k => { snap.state[k] = r(snap.state[k]); });
     const q = Object.fromEntries(Object.entries(qualiBests).filter(([k]) => ids.has(k.split('|')[0]) || ids.has(Number(k.split('|')[0]))));
-    return { snap, resultOrder, girp: girp || null, qualiBests: q };
+    const qr = (qualiResult || []).filter(e => ids.has(e.driverId));
+    return { snap, resultOrder, girp: girp || null, qualiBests: q, ...(qr.length ? { qualiResult: qr } : {}) };
   }
   function saveDetails (raceId, girp) {
     if (!window.Storage?.saveRaceDetails) return;
@@ -1014,7 +1017,7 @@
     source = { kind: 'view', archive: true, label: race ? `${race.date}${race.time ? ` · ${race.time}` : ''}` : 'Archiv', now: () => performance.now(), close () {} };
     view = 'live'; shellKey = ''; resTab = 'result';
     session = window.RaceEngine.Session.restore(x.snap, source.now(), { live: true });
-    resultOrder = x.resultOrder || null; girpShown = x.girp || null; qualiBests = x.qualiBests || {};
+    resultOrder = x.resultOrder || null; girpShown = x.girp || null; qualiBests = x.qualiBests || {}; qualiResult = x.qualiResult || null;
     redReason = ''; ticker = []; girpDone = true;
     renderLive();
   }
@@ -1035,6 +1038,9 @@
   function raceFromQuali () {
     const grid = session.standings().map(s => ({ ctrl: s.ctrl, driverId: s.driverId, carId: s.carId }));
     qualiBests = Object.fromEntries(session.standings().filter(s => s.best != null).map(s => [`${s.driverId}|${s.carId}`, s.best]));
+    const qs = session.stats();
+    qualiResult = session.standings().map(s => ({ ctrl: s.ctrl, driverId: s.driverId, carId: s.carId, best: s.best ?? null, laps: s.laps,
+      avg: qs.avgMs[s.ctrl] != null ? Math.round(qs.avgMs[s.ctrl]) : null, status: s.status || null }));
     cfg.mode = 'race'; saveCfg();
     startSession({ mode: 'race', entries: grid, fromQuali: true });
   }
@@ -1267,6 +1273,42 @@
     <p class="lc-note">${race ? 'Zeit: Gesamtzeit des Siegers, sonst Abstand in Sekunden. Abstand: Runden zurück, als der Sieger ins Ziel kam. ' : ''}Ø ohne Boxenrunden; Runden mit Roter Flagge oder Fahrzeugwechsel zählen mit, die Zeit bei Rot selbst nicht.${race ? ' Strafen: Summe aller vergebenen Strafen, abzüglich Gutschriften.' : ''}${race && !Object.keys(qualiBests).length ? ' Quali-Zeiten gibt es, wenn das Rennen direkt aus dem Qualifying gestartet wurde.' : ''}</p>`;
   }
 
+  /**
+   * Quali-Ergebnis zum Rennen (Tristan 20.12.): nur wenn das Rennen direkt aus dem Qualifying gestartet wurde.
+   * Ältere gespeicherte Rennen haben nur die Bestzeiten (qualiBests) – dann nach Zeit sortiert, ohne Runden/Ø.
+   */
+  function qualiRows () {
+    if (qualiResult?.length) return qualiResult;
+    const keys = Object.keys(qualiBests);
+    if (!keys.length) return [];
+    const cars = [...session.cars.values()];
+    return keys.map(k => {
+      const [d, c] = k.split('|');
+      const car = cars.find(x => String(x.driverId) === d && String(x.carId) === c);
+      return car ? { ctrl: car.ctrl, driverId: car.driverId, carId: car.carId, best: qualiBests[k], laps: null, avg: null, status: null } : null;
+    }).filter(Boolean).sort((a, b) => a.best - b.best);
+  }
+  function qualiHtml () {
+    const rows = qualiRows();
+    if (!rows.length) return '<p class="lc-note">Für dieses Rennen gibt es kein Qualifying.</p>';
+    const top = rows.find(r => r.best != null)?.best ?? null;
+    const full = rows.some(r => r.laps != null);
+    const gap = r => (r.best == null || top == null ? '–' : r.best === top ? '–' : `+${((r.best - top) / 1000).toFixed(3).replace('.', ',')}`);
+    const row = (r, i) => {
+      const img = carImg(r.carId);
+      return `<tr class="${r.status ? 'out' : ''} ${i === 0 ? 'first' : ''}">
+        <td class="c lc-rt-pos"><b>${i + 1}</b></td>
+        <td class="l lc-rt-who" style="${ctrlStyle(r.ctrl)}"><b>${who(r.driverId)}</b></td>
+        <td class="c lc-table-car lc-rt-car" style="${ctrlStyle(r.ctrl)}">${img ? `<img src="${img}" alt="${esc(carName(r.carId))}">` : `<small>${esc(carName(r.carId))}</small>`}</td>
+        <td class="${i === 0 && r.best != null ? 'fl' : ''}">${fmt(r.best)}</td><td>${gap(r)}</td>${full ? `<td>${fmt(r.avg)}</td><td>${r.laps ?? '–'}</td>` : ''}</tr>`;
+    };
+    return `<div class="lc-table-wrap lc-rt-wrap"><table class="lc-table lc-rt">
+      <thead><tr><th class="c">Pos</th><th class="l">Fahrer</th><th class="c">Auto</th><th>Beste</th><th>Abstand</th>${full ? '<th>Ø Runde</th><th>Runden</th>' : ''}</tr></thead>
+      <tbody>${rows.map(row).join('')}</tbody>
+    </table></div>
+    <p class="lc-note">Ergebnis des Qualifyings, aus dem das Rennen gestartet wurde. Die Reihenfolge war die Startaufstellung.${full ? ' Ø ohne Boxenrunden.' : ''}</p>`;
+  }
+
   /** Alle Runden aller Fahrer: Zeile je Runde, schnellste markiert, Boxenstopp markiert */
   function lapsHtml (ordered, stats, fastestMs) {
     if (!stats.maxLaps) return '<p class="lc-note">Keine Runden gefahren.</p>';
@@ -1287,11 +1329,14 @@
 
   /** Statistik: Boxenstopps, Führungsrunden (Balken), Entwicklung der Position (Linien in Reglerfarbe) */
   function statsHtml (ordered, stats) {
-    const bars = (title, val) => {
+    const bars = (title, val, label = v => v) => {
       const max = Math.max(1, ...ordered.map(val));
-      return `<section class="lc-chart"><h3>${title}</h3>${ordered.map(s => `<div class="lc-bar-row" title="${who(s.driverId)}: ${val(s)}">
-          ${swatchName(s)}<span class="lc-bar-track"><i style="${ctrlStyle(s.ctrl)};width:${(val(s) / max * 100).toFixed(1)}%"></i></span><b>${val(s)}</b></div>`).join('')}</section>`;
+      return `<section class="lc-chart"><h3>${title}</h3>${ordered.map(s => `<div class="lc-bar-row" title="${who(s.driverId)}: ${label(val(s))}">
+          ${swatchName(s)}<span class="lc-bar-track"><i style="${ctrlStyle(s.ctrl)};width:${(val(s) / max * 100).toFixed(1)}%"></i></span><b>${label(val(s))}</b></div>`).join('')}</section>`;
     };
+    // Strafen (Tristan 20.12.): Summe aller vergebenen Strafen abzüglich Gutschriften, in ganzen Sekunden
+    const penSec = s => Math.max(0, +s.penaltyTotalSec || 0);
+    const penLabel = v => (v ? `${Number.isInteger(v) ? v : v.toFixed(1).replace('.', ',')} s` : '–');
     // Liniendiagramm: x = Runde, y = Position (1 oben)
     const n = ordered.length, L = stats.maxLaps;
     const W = 760, H = 300, l = 40, r = 120, t = 14, b = 30;
@@ -1314,7 +1359,7 @@
         ${ticks.map(k => `<text x="${x(k)}" y="${H - 8}" class="lc-axis" text-anchor="middle">${k}</text>`).join('')}
         ${lines}
       </svg><p class="lc-note">Position nach jeder Runde (Runde unten, Platz links).</p></section>`;
-    return `<div class="lc-stats">${chart}<div class="lc-stats-side">${bars('Boxenstopps', s => s.pitStops)}${bars('Führungsrunden', s => stats.leadLaps[s.ctrl] || 0)}</div></div>`;
+    return `<div class="lc-stats">${chart}<div class="lc-stats-side">${bars('Boxenstopps', s => s.pitStops)}${bars('Führungsrunden', s => stats.leadLaps[s.ctrl] || 0)}${bars('Strafen', penSec, penLabel)}</div></div>`;
   }
 
   function renderLive () {
@@ -1522,7 +1567,10 @@
           ${canSave ? '' : '<p class="lc-note">Speichern geht nur in der App mit Admin-Anmeldung.</p>'}
         </section>`;
       if (resTab === 'details') resTab = 'result';   // früherer Reiter „Tabelle“ steckt jetzt im Ergebnis
-      const tabs = [['result', 'Übersicht'], ['laps', 'Runden'], ...(race ? [['stats', 'Statistik']] : [])];
+      // Reihenfolge Übersicht · Quali · Statistiken · Runden (Tristan 20.12.); Quali nur bei Rennen direkt aus dem Qualifying
+      const hasQuali = race && qualiRows().length > 0;
+      if (resTab === 'quali' && !hasQuali) resTab = 'result';
+      const tabs = [['result', 'Übersicht'], ...(hasQuali ? [['quali', 'Quali']] : []), ...(race ? [['stats', 'Statistiken']] : []), ['laps', 'Runden']];
       const tabHtml = `<div class="lc-seg lc-res-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-act="resTab" data-t="${k}" class="${resTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
       const girpNote = girpData && resTab === 'result' ? `<p class="lc-note lc-girp-note">${girpDone || source.kind === 'view' ? 'In G!RP gespeichert' : 'Vorschau G!RP-Änderung'} · ${session.laps} Runden · K ${girpData.k ?? '–'}</p>` : '';
       const head = `<h2>${race ? 'Ergebnis' : session.mode === 'quali' ? 'Qualifying' : 'Training'}</h2>${tabHtml}${girpNote}`;
@@ -1542,7 +1590,7 @@
         </div>`;
       const stats = session.stats();
       if (resTab !== 'result') {
-        const page = resTab === 'laps' ? lapsHtml(ordered, stats, fastestMs) : statsHtml(ordered, stats);
+        const page = resTab === 'laps' ? lapsHtml(ordered, stats, fastestMs) : resTab === 'quali' ? qualiHtml() : statsHtml(ordered, stats);
         return `<div class="lc-result">${head}${page}${actions}</div>`;
       }
       return `<div class="lc-result">
