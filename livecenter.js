@@ -1478,7 +1478,7 @@
         <td>${s.laps}</td><td>${fmt(s.last)}</td><td>${fmt(s.best)}</td>
         <td>${s.status ? '' : s.pos === 1 ? (s.finished ? 'Ziel' : '') : fmtGap(s)}</td>
         ${session.fuelOn ? `<td>${s.status ? '' : s.fuelEmpty ? 'leer' : Math.round(s.fuel) + ' %'}</td>` : ''}
-        <td>${s.pitStops}</td><td>${redOpen(s) ? `offen ${sec1(redOpen(s) * 1000)} s` : '–'}</td></tr>`).join('')}</tbody>
+        <td>${s.pitStops}</td><td>${redOpen(s) ? `${sec1(redOpen(s) * 1000)} s` : '–'}</td></tr>`).join('')}</tbody>
     </table></div>`;
 
     // Rote Flagge: im Rennen sofort der Strafendialog. Keiner, einer oder mehrere Fahrer – je eine eigene Strafe.
@@ -1490,9 +1490,10 @@
           const state = s.inPit ? `<em class="lc-pen-pit">Box ${sec1(s.pitStandMs)} s</em>` : boxCheck.has(s.ctrl) ? '<em class="lc-pen-pit">Box prüfen</em>' : '';
           const gap = out ? '' : s.pos === 1 ? `Rd. ${s.laps}` : fmtGap(s);
           return `<div class="lc-pen-row ${sel ? 'on' : ''} ${out ? 'out' : ''}" style="${ctrlStyle(s.ctrl)}">
+            <span class="lc-pen-who">
             <span class="lc-pen-pos">${out ? '–' : s.pos}</span>
             <span class="lc-pen-car">${carImg(s.carId) ? `<img src="${carImg(s.carId)}" alt="${esc(carName(s.carId))}">` : `<small>${esc(carName(s.carId))}</small>`}</span>
-            <span class="lc-pen-name"><span class="lc-pen-nm">${who(s.driverId)}</span>${state}${redOpen(s) ? `<em class="lc-pen-open">offen ${sec1(redOpen(s) * 1000)} s</em>` : ''}</span>
+            <span class="lc-pen-name"><span class="lc-pen-nm">${who(s.driverId)}</span>${state}${redOpen(s) ? `<em class="lc-pen-open">offen ${sec1(redOpen(s) * 1000)} s</em>` : ''}</span></span>
             ${(() => {
               // Laufende Rundenzeit beim Abbruch: 0,xxx → Durchfahrt wurde gezählt, 6,xxx → noch nicht über der Linie
               const lapMs = session.redLapMs(s.ctrl), car = session.cars.get(s.ctrl), manual = !!car?.manualUndo;

@@ -1019,8 +1019,16 @@ html.lc-open .modal { z-index: 6000; }
 .lc-pen-car { flex: none; width: 88px; height: 44px; border-radius: 8px; background: var(--cc); color: var(--ct); display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
 .lc-pen-car img { height: 82%; max-width: 92%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
 .lc-pen-car small { font-size: 12px; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lc-red-table .lc-table td.lc-rt-pos, .lc-red-table .lc-table td.lc-rt-car { background: var(--cc); color: var(--ct); }
+.lc-red-table .lc-table td.lc-rt-pos, .lc-red-table .lc-table td.lc-rt-car, .lc-red-table .lc-table td.lc-rt-who { background: var(--cc); color: var(--ct); }
 .lc-red-table .lc-table td.lc-rt-pos { width: 1%; padding-left: 18px; padding-right: 18px; font-size: 1.15em; }
 .lc-red-table .lc-table td.lc-rt-car { width: 1%; padding: 4px 12px; }
 .lc-red-table .lc-table td.lc-rt-who b { font-weight: 700; }
-.lc-red-table .lc-table tr.out td.lc-rt-pos, .lc-red-table .lc-table tr.out td.lc-rt-car { opacity: .6; }
+.lc-red-table .lc-table tr.out td.lc-rt-pos, .lc-red-table .lc-table tr.out td.lc-rt-car, .lc-red-table .lc-table tr.out td.lc-rt-who { opacity: .6; }
+/* Rote Flagge (Tristan 20.12.): Pos, Auto, Fahrer oben als ein Block in Reglerfarbe wie in der Renntabelle */
+.lc-pen-who { flex: 1; min-width: 0; align-self: stretch; margin: -6px 0 -6px -8px; padding: 6px 10px 6px 8px; display: flex; align-items: center; gap: 10px; background: var(--cc); color: var(--ct); border-radius: 10px 0 0 10px; }
+.lc-pen-who .lc-pen-pos, .lc-pen-who .lc-pen-car { box-shadow: none; background: transparent; }
+.lc-pen-who .lc-pen-name { flex: 1; }
+.lc-pen-row.out .lc-pen-who { opacity: .75; }
+/* Feste Breiten rechts, damit die Farbblöcke in allen Zeilen gleich lang sind (Tristan 20.12.) */
+.lc-pen-row .lc-pen-lap { width: 80px; min-width: 0; }
+.lc-pen-row .lc-pen-gap { width: 86px; min-width: 0; white-space: nowrap; }
