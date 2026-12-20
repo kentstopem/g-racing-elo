@@ -133,13 +133,15 @@
 
   /** Bluetooth-Verbindung: fragt die CU laufend ab und meldet jede Antwort an onMessage(raw) */
   class Connection {
-    constructor ({ onMessage, onDisconnect, onReconnect, log = () => {} }) {
-      Object.assign(this, { onMessage, onDisconnect, onReconnect, log });
+    constructor ({ onMessage, onDisconnect, onReconnect, onRetry, log = () => {} }) {
+      Object.assign(this, { onMessage, onDisconnect, onReconnect, onRetry, log });
       this.polling = false;
       this.queue = [];
       this.dec = new TextDecoder('ascii');
       this.enc = new TextEncoder();
     }
+
+    static RECOVER_MS = 60000;
 
     static available () { return !!(globalThis.navigator && navigator.bluetooth); }
 
@@ -158,8 +160,10 @@
       this.device = await navigator.bluetooth.requestDevice(opts);
       this.log(`Gewählt: ${this.device.name || '(ohne Namen)'} · ${this.device.id}`);
       this.manual = false;
-      this.device.addEventListener('gattserverdisconnected', () => this.lost());
-      this.device._grpListen = true;
+      this.gen = (this.gen || 0) + 1;   // neue Verbindung von Hand: ein laufendes Wiederverbinden hört auf
+      // Nur EIN Abmelde-Horcher je Gerät: Jedes „Verbinden“ hängte sonst einen weiteren an, beim Abbruch liefen
+      // dann mehrere Wiederverbinden gleichzeitig (Session-Log 19.12.: viermal)
+      if (!this.device._grpListen) { this.device.addEventListener('gattserverdisconnected', () => this.lost()); this.device._grpListen = true; }
       try { localStorage.setItem('cuDeviceId', this.device.id); } catch (e) {}
       await this.setup();
       return this.device.name || 'Control Unit';
@@ -175,6 +179,7 @@
       if (!dev) return null;
       this.device = dev;
       this.manual = false;
+      this.gen = (this.gen || 0) + 1;
       if (!dev._grpListen) { dev.addEventListener('gattserverdisconnected', () => this.lost()); dev._grpListen = true; }
       await this.setup();
       return dev.name || 'Control Unit';
@@ -193,23 +198,33 @@
       await this.notify.startNotifications();
     }
 
-    // Unerwartet getrennt → bis zu 3 Mal neu verbinden, sonst onDisconnect
+    // Unerwartet getrennt → bis zu 1 Minute lang alle 2 s neu verbinden (je Versuch höchstens 6 s), sonst onDisconnect.
+    // Immer nur EIN Wiederverbinden zur Zeit; eine neue Verbindung von Hand (gen) beendet es.
     async lost () {
       this.polling = false;
       if (this.manual) { this.onDisconnect?.(); return; }
-      for (let i = 1; i <= 3; i++) {
-        this.log(`Verbindung verloren, neuer Versuch ${i}/3 …`);
-        await new Promise(r => setTimeout(r, 1000));
-        try {
-          this.listening = null;
-          await this.setup();
-          this.log('Wieder verbunden');
-          this.onReconnect?.();
-          this.startPolling();
-          return;
-        } catch (err) { this.log(`Fehlgeschlagen: ${err.message}`); }
-      }
-      this.onDisconnect?.();
+      if (this.recovering) return;
+      this.recovering = true;
+      const gen = this.gen, until = Date.now() + Connection.RECOVER_MS;
+      const stale = () => this.manual || this.gen !== gen;
+      this.onRetry?.();
+      try {
+        for (let i = 1; Date.now() < until; i++) {
+          await new Promise(r => setTimeout(r, i === 1 ? 1000 : 2000));
+          if (stale()) return;
+          this.log(`Verbindung verloren, neuer Versuch ${i} …`);
+          try {
+            this.listening = null;
+            await Promise.race([this.setup(), new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), 6000))]);
+            if (stale()) return;
+            this.log('Wieder verbunden');
+            this.onReconnect?.();
+            this.startPolling();
+            return;
+          } catch (err) { this.log(`Fehlgeschlagen: ${err.message}`); }
+        }
+        if (!stale()) this.onDisconnect?.();
+      } finally { this.recovering = false; }
     }
 
     handle (value) {

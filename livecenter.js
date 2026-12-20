@@ -1690,7 +1690,7 @@
       </div>`;
 
     const tick = ticker.map(n => `<span class="lc-tick ${n.kind}" ${n.ctrl ? `style="${ctrlStyle(n.ctrl)}"` : ''}>${n.ctrl ? '<i></i>' : ''}${esc(n.text)}</span>`).join('');
-    const cuWarn = source.kind === 'cu' && cuHub()?.state !== 'connected' ? '<span class="lc-tick red">CU nicht verbunden – Bluetooth prüfen</span>' : '';
+    const cuWarn = source.kind === 'cu' && cuHub()?.state !== 'connected' ? `<span class="lc-tick red">${cuHub()?.state === 'connecting' ? 'CU-Verbindung weg – verbinde neu …' : esc(cuHub()?.error || 'CU nicht verbunden') + ' – oben „CU neu verbinden“ tippen'}</span>` : '';
     const dg = /[?&]diag\b/.test(location.search) ? source.diag : null;   // Diagnosezeile nur mit ?diag
     const cuDiag = dg ? `<span class="lc-tick muted diag">CU: ${dg.msgs} Meldungen · ${dg.timers} Durchfahrten (${dg.used} gewertet)${dg.last ? ` · zuletzt ${esc(MD.controller(dg.last.addr)?.name || 'Regler ' + dg.last.addr)} Sensor ${dg.last.sector}` : ''} · Ampel ${cuHub()?.lastStatus?.start ?? '–'} · Phase ${phase}${(() => { const c = dg.last && session.cars.get(dg.last.addr); return c ? ` · Wertung: ${c.laps} Rd., Start ${c.lastCross != null ? 'ja' : 'nein'}${c.rejectedMs != null ? `, verworfen ${Math.round(c.rejectedMs)} ms` : ''}, Mindestzeit ${MD.trackSetup(session.track).minLapMs ?? '–'}` : (dg.last ? ' · Regler nicht im Livecenter' : ''); })()}</span>` : '';
     const stale = source.kind === 'view' && session.phase !== 'finished' && Date.now() - watchAt > 15000 ? `<span class="lc-tick warn">Letzte Übertragung vor ${Math.round((Date.now() - watchAt) / 1000)} s</span>` : '';
@@ -1700,7 +1700,7 @@
     const overlayOn = overlay && now < overlay.until ? overlay.kind + (overlay.from && now < overlay.from ? 'w' : '') : '';
     const menuCar = menuCtrl != null ? session.cars.get(menuCtrl) : null;
     const key = [canEdit(), phase, session.leaderFinished, simOpen, menuCtrl, liveCarPick, JSON.stringify(addPanel), dmgPanel ? `${dmgPanel.ctrl}${dmgPanel.type}${dmgPanel.step}${dmgPanel.carId}${dmgPanel.critical}` : '', menuCar?.carId, session.cars.size, menuCar ? `${menuCar.penaltyMs}${menuCar.status}` : '', voiceOn, overlayOn,
-      session.lights, session.lightsRunning, endArmed, restartArmed, [...redSwapped].join(), [...redTuneWait].join(), redBound, source.want, noScoreArmed, cfg.broadcast, source.speed, st.length, session.restarts, redReason, JSON.stringify(redPen), cfg.raceLaps, (resultOrder || []).join(), [...recPick].join(), recState, girpDone, girpSaving, resTab,
+      session.lights, session.lightsRunning, endArmed, restartArmed, [...redSwapped].join(), [...redTuneWait].join(), redBound, source.want, source.kind === 'cu' ? cuHub()?.state : '', noScoreArmed, cfg.broadcast, source.speed, st.length, session.restarts, redReason, JSON.stringify(redPen), cfg.raceLaps, (resultOrder || []).join(), [...recPick].join(), recState, girpDone, girpSaving, resTab,
       phase === 'red' ? st.map(s => s.ctrl + s.status + s.penaltySec + s.inPit + Math.round(s.pitStandMs / 100) + 'L' + s.laps).join() : ''].join('|');
     if (key === shellKey && root.querySelector('.lc-live')) {
       setHtmlKeepImgs(root.querySelector('.lc-board'), rows);
@@ -1730,6 +1730,7 @@
             ${canEdit() && source.kind !== 'view' ? `<button class="lc-btn lc-ico lc-cast ${cfg.broadcast ? 'on' : 'off'}" data-act="cast" aria-pressed="${cfg.broadcast}" title="Live-Übertragung für Zuschauer ${cfg.broadcast ? 'an – antippen zum Ausschalten' : 'aus – antippen zum Einschalten'}" aria-label="Live-Übertragung ${cfg.broadcast ? 'an' : 'aus'}">${window.Helpers.icon('cast')}</button>` : ''}
             ${canEdit() && source.kind === 'sim' ? `<button class="lc-btn ${simOpen ? 'on' : ''}" data-act="sim">Sim</button>` : ''}
             ${canEdit() && session.mode === 'practice' && ['green', 'red'].includes(phase) ? '<button class="lc-btn lc-yellow" data-act="reset">Zurücksetzen</button>' : ''}
+            ${canEdit() && source.kind === 'cu' && cuHub()?.state !== 'connected' ? `<button class="lc-btn lc-danger" data-act="cuRe" ${cuHub()?.state === 'connecting' ? 'disabled' : ''}>${cuHub()?.state === 'connecting' ? 'CU verbindet neu …' : 'CU neu verbinden'}</button>` : ''}
             ${canEdit() && (phase === 'green' || (phase === 'lights' && session.lightsRunning)) ? '<button class="lc-btn lc-danger" data-act="red">Rote Flagge</button>' : ''}
             ${source.kind === 'view' ? '<button class="lc-btn lc-ghost" data-act="close">Schließen</button>' : phase === 'finished' ? '' : '<button class="lc-btn lc-ghost" data-act="end">Hauptmenü</button>'}
           </div>
@@ -1779,6 +1780,7 @@
       case 'next': nextRace(b.dataset.how); break;
       case 'src': cfg.source = b.dataset.src; saveCfg(); renderSetup(); break;
       case 'cuOn': cuHub()?.connect(); renderSetup(); break;
+      case 'cuRe': cuHub()?.reconnect(); shellKey = ''; renderLive(); break;
       case 'cuOff': cuHub()?.disconnect(); break;
       case 'tune': tuneStep(ctrl, b.dataset.tune, +b.dataset.dir); break;
       case 'tuneSend': tuneSend(ctrl, false); break;
