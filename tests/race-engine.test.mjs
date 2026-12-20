@@ -96,9 +96,24 @@ test('Boxenzeit steht bei Roter Flagge und während der Startampel danach', () =
   s.tick(40000);
   assert.equal(s.cars.get(1).penaltyMs, 18000);
   assert.equal(s.cars.get(1).pitStandMs, 2000);
-  s.handle({ type: 'go', t: 45000 });
-  s.tick(48000);
+  s.handle({ type: 'go', t: 45000 });                           // „Los“ – CU gibt erst eine Stufe später frei
+  s.tick(46500);
+  assert.equal(s.cars.get(1).penaltyMs, 18000, 'zwischen „Los“ und Freigabe steht die Boxenzeit noch');
+  s.handle({ type: 'released', t: 47000 });
+  s.tick(50000);
   assert.equal(s.cars.get(1).penaltyMs, 15000);
+});
+
+test('Ohne Freigabe-Meldung läuft die Boxenzeit spätestens 4 s nach „Los“', () => {
+  const { s } = race(30, { settings: { pitDriveMs: 0 } });
+  s.addPenalty(1, 20);
+  lap(s, 1, 6500);
+  s.handle({ type: 'pit', ctrl: 1, inPit: true, t: 10000 });
+  s.redFlag(12000, 'buzzer'); s.tick(12000);
+  s.resume(30000); s.tick(36000);
+  s.handle({ type: 'go', t: 40000 });
+  s.tick(43000); assert.equal(s.cars.get(1).penaltyMs, 18000);
+  s.tick(46000); assert.equal(s.cars.get(1).penaltyMs, 16000);
 });
 
 test('Strafen summieren sich und werden scheibchenweise in der Box abgesessen, erst danach wird getankt', () => {

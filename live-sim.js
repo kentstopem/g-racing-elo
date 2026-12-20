@@ -83,7 +83,7 @@
       this.clearStart();
       const t0 = this.now();
       for (let s = 1; s <= 5; s++) this.at(t0 + s * 1000, () => this.emit({ type: 'lights', step: s }), true);
-      this.at(t0 + 6000, () => { this.emit({ type: 'go' }); this.resumeCars(); }, true);
+      this.at(t0 + 6000, () => { this.emit({ type: 'go' }); this.emit({ type: 'released' }); this.resumeCars(); }, true);
     }
     clearStart () { this.timers = this.timers.filter(x => !x.start); }
 

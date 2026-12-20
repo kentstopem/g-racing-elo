@@ -121,6 +121,7 @@
       switch (ev.type) {
         case 'lights': return this.onLights(ev);
         case 'go': return this.onGo(ev);
+        case 'released': return this.onReleased(ev);
         case 'lap': return this.onLap(ev);
         case 'pit': return this.onPit(ev);
         case 'falseStart': return ev.ctrl == null ? this.redFlag(ev.t, 'falseStart') : this.onFalseStart(ev.ctrl, ev.t);
@@ -139,6 +140,9 @@
       if (this.phase !== 'lights') return;
       const restart = this.goT != null;
       this.lights = 0;
+      // „Los“ kommt eine CU-Stufe vor der echten Freigabe: Boxenzeit erst ab 'released' (spätestens nach 4 s)
+      // zählen lassen (Tristan 20.12.: Strafe/Tanken lief schon im Countdown los). Ohne Ampel (Training) sofort.
+      this.pitHoldUntil = this.needsLights ? t + 4000 : null;
       if (restart) {
         // Unterbrechung aus der laufenden Runde herausrechnen, die Runde zählt aber nicht für Bestzeiten
         const pause = t - this.redAt;
@@ -513,9 +517,16 @@
     }
 
     /** Box: erst Strafe absitzen (auch teilweise), dann tanken (refuelPctPerSec). Läuft über tick(). Fahrzeit siehe pitDriveCorrection. */
+    onReleased ({ t }) {
+      if (this.pitHoldUntil == null) return;
+      this.pitHoldUntil = null;
+      for (const c of this.cars.values()) if (c.inPit) c.pitLastT = t;
+    }
+
     updatePit (c, t) {
       if (!c.inPit || c.pitLastT == null) return;
-      if (this.phase !== 'green') { c.pitLastT = t; return; }        // Rote Flagge, Startampel danach, Ende: Boxenzeit steht
+      if (this.phase !== 'green' || (this.pitHoldUntil != null && t < this.pitHoldUntil)) { c.pitLastT = t; return; }
+      if (this.pitHoldUntil != null) c.pitLastT = Math.max(c.pitLastT, this.pitHoldUntil);        // Rote Flagge, Startampel danach, Ende: Boxenzeit steht
       let dt = Math.max(0, t - c.pitLastT);
       c.pitLastT = t;
       c.pitStandMs += dt;

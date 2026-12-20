@@ -119,3 +119,32 @@ test('Kurzschluss: CU startet neu (mode 4 → 0) → Rote Flagge „short“, ei
   assert.ok(evs.includes('pit'), 'Box-Bit fällt normal weg');
   src.close();
 });
+
+test('Rot halten: nach einem START aus 0 frühestens nach 2,5 s ein zweites (sonst Ampel der CU, Log 20.12.)', () => {
+  const { ctx, hub, sent, run } = load();
+  run(1000);
+  hub.lastStatus = { start: 0 };
+  const src = new ctx.LiveCU.CuSource();
+  src.stopCars();
+  run(2000);                                              // CU meldet weiter 0 (verspätet nach Neustart)
+  assert.equal(sent.filter(c => c === 'press:START').length, 1);
+  run(1000);
+  assert.equal(sent.filter(c => c === 'press:START').length, 2, 'nach 2,5 s wiederholen');
+  src.close();
+});
+
+test('Ampel: „go“ bei Stufe 6, „released“ erst wenn die CU 0 meldet', () => {
+  const { ctx, hub, run } = load();
+  run(1000);
+  hub.lastStatus = { start: 1 };
+  const src = new ctx.LiveCU.CuSource();
+  const evs = []; src.on(e => evs.push(e.type));
+  src.onCu({ type: 'status', start: 1, pit: [] });
+  src.startLights(); run(200);
+  for (const st of [2, 3, 4, 5, 6, 7]) { hub.lastStatus = { start: st }; src.onCu({ type: 'status', start: st, pit: [] }); }
+  assert.ok(evs.includes('go'));
+  assert.ok(!evs.includes('released'));
+  hub.lastStatus = { start: 0 }; src.onCu({ type: 'status', start: 0, pit: [] });
+  assert.equal(evs.filter(t => t === 'released').length, 1);
+  src.close();
+});

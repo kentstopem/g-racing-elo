@@ -150,6 +150,7 @@
   const C = () => window.CU.Commands;
   const B = () => window.CU.BUTTON;
   const RESEND_MS = 900;
+  const HOLD_RESEND_MS = 2500;   // Rot halten: START nur selten wiederholen (zweites START = Ampel der CU)
 
   /**
    * Vorbereitung (keine Sitzung): Strecke freigeben, falls die CU noch auf Rot steht, z. B. nach einem Rennen
@@ -188,7 +189,7 @@
       this.prevMode = null;      // Statuswert „mode“ der CU (Neustart erkennen)
       this.counting = false;     // Countdown der CU läuft
       this.want = null;          // null | 'start' | 'release' | 'hold'
-      this.lastSend = 0;
+      this.lastSend = -Infinity;
       this.diag = { timers: 0, used: 0, last: null, msgs: 0 };   // Anzeige im Livecenter zur Fehlersuche
       // Boxen-Bits aus der vorigen Sitzung gelten nicht: nur Änderungen ab jetzt melden (Tristan 17.11.)
       (hub.lastStatus?.pit || []).forEach((inPit, i) => { this.pit[i + 1] = !!inPit; });
@@ -211,13 +212,13 @@
     /** Startampel über die CU (START, ggf. zweimal) – lights/go kommen von der CU zurück */
     startLights () { this.want = 'start'; this.drive(); }
     /** Rote Flagge / Rennende: CU auf Rot halten */
-    stopCars () { this.want = 'hold'; this.lastSend = 0; this.drive(); }
+    stopCars () { this.want = 'hold'; this.lastSend = -Infinity; this.drive(); }
     /**
      * Rote Flagge: Strecke von Hand freigeben, um ein Auto zu binden oder Tuning zu senden (Tristan 29.11.2026).
      * Die Sitzung bleibt auf Rot (Renn-, Tank- und Strafzeit stehen, Durchfahrten zählen nicht).
      * Zurück mit stopCars(); Buzzer/START an der CU geht ebenfalls wieder auf Rot.
      */
-    openTrack () { this.want = 'open'; this.lastSend = 0; this.drive(); }
+    openTrack () { this.want = 'open'; this.lastSend = -Infinity; this.drive(); }
     get trackOpen () { return this.want === 'open'; }
 
     // Gas/Bremse programmiert die CU ins Auto (Lampen an der CU leuchten, bis das Auto über einen
@@ -266,7 +267,10 @@
       } else if (this.want === 'open') {
         if (st === 1) this.press(B().ESC);                                     // frei halten, bis „Zurück zu Rot“
       } else if (this.want === 'hold') {
-        if (st === 0 || st === 9) this.press(B().START);                       // → 1 (Rot)
+        // START aus 0 frühestens alle 2,5 s wiederholen: Meldet die CU den Wechsel auf 1 verspätet (z. B. gerade nach
+        // einem Neustart durch Kurzschluss), startete ein zweites START ihre eigene Ampel → Strecke frei trotz Roter
+        // Flagge (Session-Log 20.12.2026). Den ersten Druck schickt stopCars() sofort.
+        if ((st === 0 || st === 9) && performance.now() - this.lastSend >= HOLD_RESEND_MS) this.press(B().START);   // → 1 (Rot)
         // Fremder Countdown (z. B. zweiter Buzzer bei Roter Flagge): Die CU nimmt während der Ampel nichts an
         // (Test an der Bahn 08.12.2026), ESC wäre wirkungslos. Nur melden, nach der Ampel sofort START → Rot.
         else if (countdown && !this.counting && !this.foreignWarned) { this.foreignWarned = true; this.emit({ type: 'foreignCountdown' }); }
@@ -324,6 +328,7 @@
           this.counting = false;
           if (this.want === 'start') this.want = null;
           this.emit({ type: 'go' });
+          this.awaitRelease = true;
         } else if (st === 9 || st === 8) {
           if (prev !== 8 && prev !== 9) { this.counting = false; this.want = 'hold'; this.emit({ type: 'falseStart' }); }
         } else if (st === 1 && prev === 0 && this.want !== 'start' && this.want !== 'hold') {
@@ -331,11 +336,14 @@
           this.emit({ type: 'stop' });                                          // Start-Taste oder Buzzer
         }
       }
+      // Erst bei 0 gibt die CU die Strecke wirklich frei („Los“ kommt eine Stufe früher): ab hier läuft die Boxenzeit
+      if (st === 0 && this.awaitRelease) { this.awaitRelease = false; this.emit({ type: 'released' }); }
+      else if (st === 1 || st === 8 || st === 9) this.awaitRelease = false;
       if (st === 1) this.foreignWarned = false;
       // Rote Flagge: Ist die Strecke frei geworden (Ampel nach Doppel-Buzzer durch), ohne Wartezeit zurück auf Rot
       // Nur direkt nach einer Ampel (2–7 → 0): Beim Öffnen einer Sitzung (prev null) gingen sonst zwei START
       // kurz hintereinander raus und die CU startete ihre eigene Ampel (Session-Log 17./18.12.2026).
-      if (this.want === 'hold' && st === 0 && prev >= 2 && prev <= 7) { this.lastSend = 0; this.drive(); }
+      if (this.want === 'hold' && st === 0 && prev >= 2 && prev <= 7) { this.lastSend = -Infinity; this.drive(); }
       ev.pit.forEach((inPit, i) => {
         const ctrl = i + 1;
         if (!!this.pit[ctrl] === inPit) return;

@@ -593,8 +593,8 @@
     const notAllowed = entries.map(e => (appData().cars || []).find(c => c.id === e.carId)).filter(c => c && !allowedIn(c, mode));
     if (notAllowed.length) { window.Helpers.showToast?.(`Nur im Training: ${notAllowed.map(c => c.name).join(', ')}`); return; }
     if (!fromQuali) qualiBests = {};
+    stopSession();   // erst die alte Sitzung (z. B. Quali) schließen, sonst beendet das gleich das neue Log
     window.SessionLog?.start({ mode, laps: mode === 'race' ? cfg.raceLaps : mode === 'quali' ? cfg.qualiLaps : 0, source: cfg.source, fromQuali, ctrls: entries.map(e => e.ctrl), drivers: entries.map(e => String(e.driverId)), cars: entries.map(e => String(e.carId)) });
-    stopSession();
     delete cfg.hint; saveCfg();
     const t = track();
     const records = trackRecords();
