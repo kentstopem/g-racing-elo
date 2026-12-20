@@ -1466,16 +1466,19 @@
       return `<div class="lc-lights-band"><div class="lc-lamps">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= vis ? 'on' : ''}"></i>`).join('')}</div></div>`;
     })();
 
+    // Offene Strafe bei Rot inkl. der im Dialog gewählten, noch nicht vergebenen (Tristan 20.12.)
+    const redOpen = s => (s.penaltySec || 0) + (s.status ? 0 : redPen[s.ctrl] || 0);
     // Rote Flagge im Rennen: komplette Renntabelle unter der Strafentabelle (Tristan 05.12.)
     const redTableHtml = phase !== 'red' || !race ? '' : `<div class="lc-table-wrap lc-red-table"><table class="lc-table">
-      <thead><tr><th>Pos</th><th class="l">Fahrer</th><th>Auto</th><th>Rd.</th><th>Letzte</th><th>Beste</th><th>Abstand</th>${session.fuelOn ? '<th>Tank</th>' : ''}<th>Stopps</th><th>Strafe</th></tr></thead>
-      <tbody>${st.map(s => `<tr class="${s.status ? 'out' : ''}">
-        <td class="c"><b>${s.status ? (s.status === 'dq' ? 'DQL' : 'DNF') : s.pos}</b></td><td class="l">${swatchName(s)}</td>
-        <td class="c lc-table-car">${carImg(s.carId) ? `<img src="${carImg(s.carId)}" alt="${esc(carName(s.carId))}">` : esc(carName(s.carId))}</td>
+      <thead><tr><th class="c">Pos</th><th class="c">Auto</th><th class="l">Fahrer</th><th>Rd.</th><th>Letzte</th><th>Beste</th><th>Abstand</th>${session.fuelOn ? '<th>Tank</th>' : ''}<th>Stopps</th><th>Strafe</th></tr></thead>
+      <tbody>${st.map(s => `<tr class="${s.status ? 'out' : ''}" style="${ctrlStyle(s.ctrl)}">
+        <td class="c lc-rt-pos"><b>${s.status ? (s.status === 'dq' ? 'DQL' : 'DNF') : s.pos}</b></td>
+        <td class="c lc-table-car lc-rt-car">${carImg(s.carId) ? `<img src="${carImg(s.carId)}" alt="${esc(carName(s.carId))}">` : esc(carName(s.carId))}</td>
+        <td class="l lc-rt-who"><b>${who(s.driverId)}</b></td>
         <td>${s.laps}</td><td>${fmt(s.last)}</td><td>${fmt(s.best)}</td>
         <td>${s.status ? '' : s.pos === 1 ? (s.finished ? 'Ziel' : '') : fmtGap(s)}</td>
         ${session.fuelOn ? `<td>${s.status ? '' : s.fuelEmpty ? 'leer' : Math.round(s.fuel) + ' %'}</td>` : ''}
-        <td>${s.pitStops}</td><td>${s.penaltySec ? `offen ${sec1(s.penaltySec * 1000)} s` : '–'}</td></tr>`).join('')}</tbody>
+        <td>${s.pitStops}</td><td>${redOpen(s) ? `offen ${sec1(redOpen(s) * 1000)} s` : '–'}</td></tr>`).join('')}</tbody>
     </table></div>`;
 
     // Rote Flagge: im Rennen sofort der Strafendialog. Keiner, einer oder mehrere Fahrer – je eine eigene Strafe.
@@ -1488,7 +1491,8 @@
           const gap = out ? '' : s.pos === 1 ? `Rd. ${s.laps}` : fmtGap(s);
           return `<div class="lc-pen-row ${sel ? 'on' : ''} ${out ? 'out' : ''}" style="${ctrlStyle(s.ctrl)}">
             <span class="lc-pen-pos">${out ? '–' : s.pos}</span>
-            <span class="lc-pen-name"><span class="lc-pen-nm">${who(s.driverId)}</span>${state}${s.penaltySec ? `<em class="lc-pen-open">offen ${sec1(s.penaltySec * 1000)} s</em>` : ''}</span>
+            <span class="lc-pen-car">${carImg(s.carId) ? `<img src="${carImg(s.carId)}" alt="${esc(carName(s.carId))}">` : `<small>${esc(carName(s.carId))}</small>`}</span>
+            <span class="lc-pen-name"><span class="lc-pen-nm">${who(s.driverId)}</span>${state}${redOpen(s) ? `<em class="lc-pen-open">offen ${sec1(redOpen(s) * 1000)} s</em>` : ''}</span>
             ${(() => {
               // Laufende Rundenzeit beim Abbruch: 0,xxx → Durchfahrt wurde gezählt, 6,xxx → noch nicht über der Linie
               const lapMs = session.redLapMs(s.ctrl), car = session.cars.get(s.ctrl), manual = !!car?.manualUndo;

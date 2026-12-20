@@ -894,7 +894,7 @@ html.lc-open .modal { z-index: 6000; }
 .lc-lights-band .lc-lamps i { width: 9vh; height: 9vh; }
 .lc-lights-band.go .lc-lamps i { background: radial-gradient(circle at 40% 35%, #B9FFC9, #22E05F 45%, #0A8A33); box-shadow: 0 0 30px rgba(40,230,100,.8); }
 .lc-lights-band .lc-go { font-size: 9vh; color: #22E05F; }
-.lc-red-table { align-self: stretch; flex: none; margin-top: 1vh; background: rgba(0,0,0,.35); border-radius: 12px; color: #fff; text-align: initial; }
+.lc-red-table { align-self: center; flex: none; margin-top: 1vh; background: rgba(0,0,0,.35); border-radius: 12px; color: #fff; text-align: initial; }
 .lc-red-table .lc-table th { background: rgba(0,0,0,.5); color: rgba(255,255,255,.8); }
 .lc-rec-kind { flex: 0 0 auto; }
 .lc-rec-kind button { flex: 0 0 auto; padding: 0 14px; }
@@ -1014,3 +1014,13 @@ html.lc-open .modal { z-index: 6000; }
 @media (max-width: 560px), (max-height: 520px) { .lc-rt .lc-rt-who .lc-girp-one { font-size: 11px; } }
 /* Grund (DQ) bzw. offene Strafe klein unter dem Wert, ohne die Spalte zu verbreitern */
 .lc-rt .lc-rt-sub { display: block; font-size: 11px; font-weight: 600; line-height: 1.15; color: var(--lc-muted); white-space: normal; max-width: 7em; margin-left: auto; }
+
+/* Rote Flagge (Tristan 20.12.): Autobild in der Strafenliste, untere Tabelle wie die Renntabelle (Pos + Auto in Reglerfarbe) und zentriert */
+.lc-pen-car { flex: none; width: 88px; height: 44px; border-radius: 8px; background: var(--cc); color: var(--ct); display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
+.lc-pen-car img { height: 82%; max-width: 92%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.lc-pen-car small { font-size: 12px; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc-red-table .lc-table td.lc-rt-pos, .lc-red-table .lc-table td.lc-rt-car { background: var(--cc); color: var(--ct); }
+.lc-red-table .lc-table td.lc-rt-pos { width: 1%; padding-left: 18px; padding-right: 18px; font-size: 1.15em; }
+.lc-red-table .lc-table td.lc-rt-car { width: 1%; padding: 4px 12px; }
+.lc-red-table .lc-table td.lc-rt-who b { font-weight: 700; }
+.lc-red-table .lc-table tr.out td.lc-rt-pos, .lc-red-table .lc-table tr.out td.lc-rt-car { opacity: .6; }
