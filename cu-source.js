@@ -48,7 +48,7 @@
             this.subs.forEach(fn => { try { fn(ev); } catch (e) { console.error(e); } });
           },
           onDisconnect: () => this.setState('lost', 'Verbindung zur CU getrennt'),
-          onReconnect: () => this.setState('connected'),
+          onReconnect: () => { this.clockReset = true; this.setState('connected'); },   // CU evtl. aus/an: Uhr darf neu beginnen
           log: msg => window.SessionLog?.btLog(msg)   // Verbindungsversuche ins Session-Log
         });
       }
@@ -283,12 +283,25 @@
         this.diag.timers++; this.diag.last = { addr: ev.address, sector: ev.sector };
         if (ev.sector !== 1 || ev.address < 1 || ev.address > 8) return;
         if (this.lastTs[ev.address] === ev.timestamp) return;
-        this.lastTs[ev.address] = ev.timestamp;
         const diff = performance.now() - ev.timestamp;
         // CU-Uhr → Uhr der App: kleinste gesehene Verzögerung. Neu ausrichten nur, wenn die CU-Uhr
         // zurückspringt (CU neu gestartet). Früher auch bei > 3 s Verspätung einer Meldung – dann wurde
         // die nächste Runde zu kurz gerechnet und als Fehlimpuls verworfen (Bahn 24.11.).
-        const restarted = this.maxTs != null && ev.timestamp < this.maxTs - 1000;
+        // Neustart nur, wenn die CU-Uhr wirklich neu beginnt (kleiner Wert, > 2 min zurück, oder Kurzschluss/
+        // Neuverbindung gemeldet). Training mit 6 Autos (Session-Log 19.12.): Die CU lieferte Durchfahrten bis zu 80 s
+        // verspätet und durcheinander. Das wurde als Neustart gedeutet, die Uhr neu ausgerichtet und daraus falsche
+        // Runden gemacht (z. B. 7,141 s als Rekord) – danach zählte kaum noch eine Runde.
+        const back = this.maxTs != null && ev.timestamp < this.maxTs - 1000;
+        const restarted = back && (ev.timestamp < 30000 || ev.timestamp < this.maxTs - 120000 || hub.clockReset);
+        hub.clockReset = false;
+        // Verspätete Meldung: älter als die neueste schon gezählte Durchfahrt dieses Autos → nicht als Runde werten
+        if (!restarted && this.lastTs[ev.address] != null && ev.timestamp < this.lastTs[ev.address]) {
+          this.diag.late = (this.diag.late || 0) + 1;
+          window.SessionLog?.app('late', { ctrl: ev.address, ts: ev.timestamp, behind: this.lastTs[ev.address] - ev.timestamp });
+          return;
+        }
+        if (restarted) this.lastTs = {};
+        this.lastTs[ev.address] = ev.timestamp;
         if (this.offset == null || restarted || diff < this.offset) this.offset = diff;
         // Die Uhren von CU und iPad laufen nicht exakt gleich schnell. Geht die CU nach, wächst die Verzögerung
         // stetig und die Runden-Zeitachse fällt hinter die App-Uhr zurück (Rennen 09.12.: laufende Runde bei
@@ -316,7 +329,7 @@
       // vor den Box-Sensor gesetzt und fährt beim Weiterfahren nochmal drüber.
       const pm = this.prevMode;
       this.prevMode = ev.mode;
-      if (pm != null && pm !== 0 && ev.mode === 0) this.emit({ type: 'short' });   // Box-Bits fallen danach normal weg
+      if (pm != null && pm !== 0 && ev.mode === 0) { hub.clockReset = true; this.emit({ type: 'short' }); }   // Box-Bits fallen danach normal weg
       const st = ev.start, prev = this.prevStart;
       this.prevStart = st;
       if (prev !== st && prev != null) {

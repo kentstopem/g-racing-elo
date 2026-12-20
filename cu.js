@@ -214,6 +214,7 @@
 
     handle (value) {
       const raw = this.dec.decode(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength));
+      this.countMsg?.(raw);
       this.onMessage?.(raw);
       this.waiting?.();
     }
@@ -228,11 +229,22 @@
     async startPolling () {
       if (this.polling) return;
       this.polling = true;
+      // Alle 10 s eine Zeile Verbindungsstatistik ins Session-Log (Session-Log 19.12.: Durchfahrten kamen bis zu 80 s
+      // verspätet – so sieht man beim nächsten Mal, ob die Abfragen stocken oder die CU nichts liefert)
+      let st = { q: 0, a: 0, miss: 0, tm: 0 }, stAt = performance.now();
+      this.countMsg = raw => { st.a++; if (raw.length === 12) st.tm++; };
       while (this.polling) {
         try {
-          const answered = new Promise(res => { this.waiting = res; setTimeout(res, 250); });
+          let got = false;
+          const answered = new Promise(res => { this.waiting = () => { got = true; res(); }; setTimeout(res, 250); });
           await this.send(this.queue.shift() || '?');
+          st.q++;
           await answered;
+          if (!got) st.miss++;
+          if (performance.now() - stAt >= 10000) {
+            this.log(`10 s: ${st.q} Abfragen, ${st.a} Antworten, ${st.miss} ohne Antwort, ${st.tm} Durchfahrten`);
+            st = { q: 0, a: 0, miss: 0, tm: 0 }; stAt = performance.now();
+          }
           await new Promise(r => setTimeout(r, 15));
         } catch (err) {
           this.log(`Fehler beim Senden: ${err.message}`);

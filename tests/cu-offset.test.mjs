@@ -61,3 +61,54 @@ test('CU-Uhr geht nach: Rote Flagge liegt auf derselben Zeitachse wie die Runden
   const running = src.now() - laps.at(-1);
   assert.ok(Math.abs(running - 2000) < 60, 'laufende Runde ' + running);
 });
+
+// Training mit 6 Autos (Session-Log 19.12.2026): Die CU lieferte Durchfahrten bis zu 80 s verspätet und durcheinander.
+// Das galt als CU-Neustart → Uhr neu ausgerichtet → falsche Runde (7,141 s als Rekord). Jetzt: verspätete ignorieren.
+test('verspätete, ältere Durchfahrten gelten nicht als CU-Neustart und ergeben keine Runde', () => {
+  const clock = { now: 0 };
+  const ctx = {
+    console, performance: { now: () => clock.now },
+    setInterval: () => 0, clearInterval () {},
+    localStorage: { getItem: () => null, setItem () {} },
+    CU: { Commands: { press: b => 'press:' + b }, BUTTON: { ESC: 'ESC', START: 'START' } }
+  };
+  ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(new URL('../cu-source.js', import.meta.url), 'utf8'), ctx);
+  const src = new ctx.LiveCU.CuSource();
+  const laps = [];
+  src.on(ev => { if (ev.type === 'lap') laps.push([ev.ctrl, ev.t]); });
+  const off = 9325000;
+  const m = (now, a, ts) => { clock.now = now; src.onCu({ type: 'timer', address: a, sector: 1, timestamp: ts }); };
+  // Ausschnitt aus dem Log (Regler 1): 698240 kommt rechtzeitig, danach 623632/632536/641784 verspätet
+  m(off + 612700, 1, 612670);
+  m(off + 698250, 1, 698240);
+  m(off + 706391, 1, 623632);
+  m(off + 706630, 1, 632536);
+  m(off + 706752, 1, 641784);
+  m(off + 706000 + 300, 6, 705179);
+  m(off + 705320, 1, 705300);
+  const one = laps.filter(l => l[0] === 1).map(l => l[1]);
+  assert.equal(one.length, 3);                          // 612670, 698240, 705300 – die drei verspäteten nicht
+  assert.ok(Math.abs((one[2] - one[1]) - 7060) < 5);    // echte Rundenzeit, keine Neuausrichtung
+});
+
+test('CU-Uhr springt nach Kurzschluss/Neuverbindung weniger als 2 min zurück: trotzdem Neustart', () => {
+  const clock = { now: 0 };
+  const ctx = {
+    console, performance: { now: () => clock.now },
+    setInterval: () => 0, clearInterval () {},
+    localStorage: { getItem: () => null, setItem () {} },
+    CU: { Commands: { press: b => 'press:' + b }, BUTTON: { ESC: 'ESC', START: 'START' } }
+  };
+  ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(new URL('../cu-source.js', import.meta.url), 'utf8'), ctx);
+  const src = new ctx.LiveCU.CuSource();
+  const laps = [];
+  src.on(ev => { if (ev.type === 'lap') laps.push(ev.t); });
+  const m = (now, ts) => { clock.now = now; src.onCu({ type: 'timer', address: 1, sector: 1, timestamp: ts }); };
+  m(200000, 100000); m(206000, 106000);
+  ctx.LiveCU.hub.clockReset = true;                     // Kurzschluss erkannt / Bluetooth neu verbunden
+  m(260000, 50000); m(266000, 56000);
+  assert.equal(laps.length, 4);
+  assert.equal(laps[3] - laps[2], 6000);
+});
