@@ -22,6 +22,7 @@
   let ticker = [];
   let lapFlash = {};
   let overlay = null;          // { kind: 'go' | 'resume', until } (go: from = ab wann „LOS!“ angezeigt wird)
+  let countTimer = null, countSaid = new Set();   // Countdown vorgezogen (negative Verzögerung im Setup)
   let lightsAt = 0, lightsGap = 1000;   // Abstand der Ampelschritte (Anzeige läuft einen Schritt hinter dem Ton her)
   let simOpen = false;
   let carPick = null;
@@ -1097,14 +1098,25 @@
     const name = d?.driverId != null ? driverName(d.driverId) : '';
     switch (type) {
       case 'lights': {
-        sayCount(type, `count_${6 - d.step}`);
         const tNow = performance.now();
         if (lightsAt && tNow - lightsAt > 300 && tNow - lightsAt < 2500) lightsGap = tNow - lightsAt;
         lightsAt = tNow;
+        clearTimeout(countTimer); countTimer = null;
+        if (d.step === 1) countSaid = new Set();
+        const key = `count_${6 - d.step}`;
+        if (!countSaid.has(key)) sayCount(type, key);
+        // Negativer Wert (Setup): die nächste Zahl bzw. „Los“ einen gemessenen Ampelschritt später, um den Wert vorgezogen
+        const off = window.Voice?.countDelay?.() || 0;
+        if (off < 0 && d.step >= 1 && d.step <= 5) {
+          const next = d.step === 5 ? 'count_go' : `count_${5 - d.step}`;
+          countTimer = setTimeout(() => { countTimer = null; countSaid.add(next); say(next === 'count_go' ? 'go' : 'lights', next); }, Math.max(0, lightsGap + off));
+        }
         break;
       }
       case 'go':
-        sayCount(type, 'count_go');
+        clearTimeout(countTimer); countTimer = null;
+        if (!countSaid.has('count_go')) sayCount(type, 'count_go');
+        countSaid = new Set();
         if (!d.restart && startWall == null) startWall = Date.now();
         // Ton läuft eine CU-Stufe früher (Bluetooth/Ton-Verzögerung), die Anzeige soll zur echten Ampel passen:
         // „LOS!“ erst einen Ampelschritt später zeigen (Tristan 05.12.)
