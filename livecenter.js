@@ -46,6 +46,7 @@
   let recPick = new Set();     // ausgewählte neue Rekorde
   let recState = '';           // '' | 'saving' | 'done'
   let girpDone = false;
+  let fromLog = false;         // aus dem Session-Log nachgebautes Rennen: nur Ergebnis speichern, keine CU, kein Log, keine Übertragung
   let startWall = null;        // Uhrzeit (Date.now) beim ersten „Los“ – wird als Rennbeginn gespeichert
   let baseRecords = [];        // Rekorde dieser Strecke beim Start der Sitzung
   let resTab = 'result';       // Ergebnis-Seite: result | quali | stats | laps
@@ -146,7 +147,7 @@
   const liveDoc = () => (window.db ? window.db.collection('live').doc('current') : null);
   let castAt = 0, castBusy = false, castPending = false, castLast = '', castFull = false;
   function broadcast (force = false) {
-    if (!cfg.broadcast || !canEdit() || !session || !source || source.kind === 'view' || !liveDoc()) return;
+    if (fromLog || !cfg.broadcast || !canEdit() || !session || !source || source.kind === 'view' || !liveDoc()) return;
     castPending = castPending || force;
     const since = Date.now() - castAt;
     if (castBusy || since < (castPending ? 800 : 2500)) return;
@@ -260,10 +261,11 @@
 
   function stopSession ({ keepSnap = false } = {}) {
     const watching = source?.kind === 'view';
-    if (!watching) { try { countLaps(); } catch (e) { console.error(e); } }
+    if (!watching && !fromLog) { try { countLaps(); } catch (e) { console.error(e); } }
     clearInterval(loop); loop = null;
-    if (session && !keepSnap && !watching) { clearSnap(); window.SessionLog?.finish('geschlossen'); }
-    if (session && !watching && cfg.broadcast) endBroadcast();
+    if (session && !keepSnap && !watching) { clearSnap(); if (!fromLog) window.SessionLog?.finish('geschlossen'); }
+    if (session && !watching && cfg.broadcast && !fromLog) endBroadcast();
+    fromLog = false;
     source?.close(); source = null;
     session = null;
     wakeLock?.release?.(); wakeLock = null;
@@ -441,9 +443,9 @@
       const lapsDone = Math.max(0, ...saved.snap.cars.map(c => c.laps || 0));
       const mins = Math.max(0, Math.round((Date.now() - saved.at) / 60000));
       const what = `${MODE_LABEL[o.mode] || 'Sitzung'}${o.mode === 'race' ? ` · Rd. ${lapsDone} von ${o.laps}` : ` · ${lapsDone} Rd.`}${saved.snap.state.phase === 'finished' ? ' · beendet, noch nicht gespeichert' : ''}`;
-      const ok = canEdit() && (cfg.source === 'sim' || cuHub()?.state === 'connected');
+      const ok = canEdit() && (saved.fromLog || cfg.source === 'sim' || cuHub()?.state === 'connected');
       return `<div class="lc-resume-bar">
-        <div><b>Unterbrochen: ${esc(what)}</b><span>${n} Fahrer · gesichert ${mins < 1 ? 'gerade eben' : `vor ${mins} Min.`}${ok || !canEdit() ? '' : ' · erst mit der CU verbinden'}</span></div>
+        <div><b>${saved.fromLog ? 'Aus dem Log nachgebaut' : 'Unterbrochen'}: ${esc(what)}</b><span>${n} Fahrer · gesichert ${mins < 1 ? 'gerade eben' : `vor ${mins} Min.`}${ok || !canEdit() ? '' : ' · erst mit der CU verbinden'}</span></div>
         ${canEdit() ? `<button class="lc-btn lc-ghost" data-act="discardSaved">${discardArmed ? 'Wirklich verwerfen?' : 'Verwerfen'}</button>
         <button class="lc-btn lc-primary" data-act="resumeSaved" ${ok ? '' : 'disabled'}>Fortsetzen</button>` : ''}
       </div>`;
@@ -620,7 +622,7 @@
 
   /** Datenquelle (CU oder Simulator) anlegen und mit der Sitzung verbinden */
   function attachSource (entries, records, t) {
-    source = cfg.source === 'cu' && window.LiveCU ? new window.LiveCU.CuSource() : new window.LiveSim.SimSource();
+    source = !fromLog && cfg.source === 'cu' && window.LiveCU ? new window.LiveCU.CuSource() : new window.LiveSim.SimSource();
     const ref = MD.trackSetup(t).refLapMs || 7000;
     const rnd = (a, b) => a + Math.random() * (b - a);
     source.prepare(entries.map(e => {
@@ -655,7 +657,7 @@
     if (!session || !source || (!force && Date.now() - snapAt < 1000)) return;
     snapAt = Date.now();
     try {
-      localStorage.setItem(SNAP, JSON.stringify({ at: snapAt, snap: session.snapshot(source.now()), qualiBests, qualiResult, baseRecords, redReason, startWall, lightsRunning: false }));
+      localStorage.setItem(SNAP, JSON.stringify({ at: snapAt, snap: session.snapshot(source.now()), qualiBests, qualiResult, baseRecords, redReason, startWall, fromLog, lightsRunning: false }));
     } catch (e) { console.warn('Sicherung fehlgeschlagen', e); }
   }
   function readSnap () {
@@ -673,9 +675,10 @@
     baseRecords = saved.baseRecords || records.slice();
     resTab = 'result'; redPen = {}; endArmed = 0; resultOrder = null; recPick = new Set(); recState = ''; girpDone = false; girpShown = null;
     startWall = saved.startWall || null;
+    fromLog = !!saved.fromLog;
     attachSource(entries, records, saved.snap.opts.track || {});
     session = window.RaceEngine.Session.restore(saved.snap, source.now());
-    window.SessionLog?.resume();
+    if (!fromLog) window.SessionLog?.resume();
     session.on(onEngine);
     // CU: Boxenstatus wie vor dem Absturz annehmen, damit nur echte Änderungen gemeldet werden
     if (source.pit) for (const c of session.cars.values()) source.pit[c.ctrl] = !!c.inPit;
@@ -2046,6 +2049,35 @@
       else if (k === 'finishCount') cfg.finishCount = +inp.value || 0;
       else cfg[k] = Math.max(1, Math.min(999, Math.round(+inp.value || 0)));
       saveCfg(); renderSetup();
+    }
+  }
+
+  /**
+   * Rennen aus dem Session-Log nachgebaut (z. B. nach Rennende versehentlich nicht gespeichert, Tristan 21.12.):
+   * ?restore=NAME lädt restore/NAME.json (Stand der Rennlogik am Rennende) als Sicherung, danach „Fortsetzen“ →
+   * Ergebnis → „Ergebnis speichern“. Nur Admin, nur wenn auf diesem Gerät keine Sitzung läuft oder gesichert ist.
+   */
+  async function importRestore (name) {
+    if (!/^[\w-]+$/.test(name || '')) return;
+    if (!window.isAdmin) { window.Helpers.showToast?.('Nachtragen nur mit Admin-Anmeldung'); return; }
+    if (session || readSnap()) { window.Helpers.showToast?.('Auf diesem Gerät läuft oder wartet schon eine Sitzung – bitte ein anderes Gerät nehmen', { icon: 'alert' }); return; }
+    let x;
+    try { const r = await fetch(`restore/${name}.json`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); x = await r.json(); }
+    catch (e) { window.Helpers.showToast?.(`Nachbau nicht geladen: ${e.message}`, { icon: 'alert' }); return; }
+    if (x?.snap?.v !== 1) return;
+    try { localStorage.setItem(SNAP, JSON.stringify({ at: Date.now(), snap: x.snap, qualiBests: x.qualiBests || {}, qualiResult: null, baseRecords: trackRecords(), redReason: '', startWall: x.startWall || null, fromLog: true, lightsRunning: false })); }
+    catch (e) { window.Helpers.showToast?.('Sicherung nicht möglich', { icon: 'alert' }); return; }
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    open();
+  }
+  {
+    const want = new URLSearchParams(location.search).get('restore');
+    if (want) {
+      let tries = 0;
+      const wait = setInterval(() => {
+        const ready = window.isAdmin && (appData().drivers || []).length && (appData().cars || []).length;
+        if (ready || ++tries > 60) { clearInterval(wait); importRestore(want); }
+      }, 500);
     }
   }
 
