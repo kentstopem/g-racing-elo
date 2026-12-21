@@ -51,6 +51,7 @@
               return `<tbody class="pair">
                       <tr class="pair-driver">
                         <td class="pos" rowspan="2">${res.position}.</td>
+                        <td class="img" rowspan="2">${res.carId!=null&&window.RankingUI?window.RankingUI.carImg({id:res.carId},'race-car-img'):''}</td>
                         <td class="who"><strong>${esc((window.appData.drivers.find(d=>d.id===res.driverId)?.name)??res.driverName)}</strong></td>
                         <td class="pts"><span class="old">${res.oldDriverElo} → </span><span class="${drvColor}">${res.newDriverElo} (${drvChange>=0?'+':''}${drvChange})</span></td>
                       </tr>
@@ -64,6 +65,7 @@
           const click=race.details?` is-clickable" role="button" tabindex="0" onclick="window.Livecenter?.openDetails(${race.id})" onkeydown="if(event.key==='Enter')this.click()`:'';
           return `<div class="race-history-item${click}"><table class="race-table"><tbody>${header}</tbody></table><table class="race-table">${rows}</table></div>`;
       }).join('');
+      window.RankingUI?.fillCarImgs(historyContainer);
   }
 
   // ▼ Filter-Modal
