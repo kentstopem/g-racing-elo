@@ -99,18 +99,10 @@
 
   function update(){ updateDriverRanking(); updateCarRanking(); }
 
-  // —————————————— Sub-Navigation (Fahrer / Fahrzeuge)
-  // Nur die Ranglisten-Buttons (oben in der Navigation und in der Sektion), nicht die von Rekorden/Statistik
-  function initSubNav(){
-    const buttons=document.querySelectorAll('#rankSubNav .sub-tab');
-    buttons.forEach(btn=>{
-      btn.addEventListener('click',()=>{
-        const sel=btn.getAttribute('data-rank');
-        buttons.forEach(b=>b.classList.toggle('active', b.getAttribute('data-rank')===sel));
-        document.getElementById('driversRankWrapper').classList.toggle('hidden', sel!=='drivers');
-        document.getElementById('carsRankWrapper').classList.toggle('hidden', sel!=='cars');
-      });
-    });
+  // —————————————— Fahrer- oder Auto-Rangliste (Unterreiter „Fahrer-G!RP“ / „Auto-G!RP“ unter Saison)
+  function setView(sel){
+    document.getElementById('driversRankWrapper')?.classList.toggle('hidden', sel!=='drivers');
+    document.getElementById('carsRankWrapper')?.classList.toggle('hidden', sel!=='cars');
   }
 
   function initFilter(){
@@ -141,7 +133,6 @@
   }
 
   function init(){
-    initSubNav();
     initFilter();
     // Wenn Rankings-Tab initial aktiv ist ⇒ direkt rendern
     if(document.getElementById('rankings').classList.contains('active')){
@@ -149,6 +140,6 @@
     }
   }
 
-  window.RankingUI={ update, init, carImg, fillCarImgs };
+  window.RankingUI={ update, init, carImg, fillCarImgs, setView };
   document.addEventListener('DOMContentLoaded', init);
 })(); 

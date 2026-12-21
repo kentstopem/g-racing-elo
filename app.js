@@ -430,27 +430,29 @@ function initNavigation() {
 }
 
 let lastSetupTab = 'race-settings';
-let lastSeasonTab = 'history';
-const SEASON_TABS = ['history', 'records', 'stats'];
+let lastSeasonTab = 'rank-drivers';
+// „Saison“ fasst Ranglisten (Fahrer-/Auto-G!RP), Rennen, Rekorde und Statistik zusammen (Tristan 21.12.)
+const SEASON_TABS = ['rank-drivers', 'rank-cars', 'history', 'records', 'stats'];
 function showSection(sectionName) {
     // Alle Sections verstecken
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
 
     // Default: beide Sub-Navigations ausblenden
-    document.getElementById('rankSubNav')?.classList.add('hidden');
     document.getElementById('recordSubNav')?.classList.add('hidden');
     document.getElementById('setupSubNav')?.classList.add('hidden');
     document.getElementById('seasonSubNav')?.classList.add('hidden');
 
     // „Saison“ fasst Rennen, Rekorde und Statistik zusammen (Handeingabe „race“ gehört zu Rennen)
     if (sectionName === 'season') sectionName = lastSeasonTab;
+    if (sectionName === 'rankings') sectionName = lastSeasonTab.startsWith('rank-') ? lastSeasonTab : 'rank-drivers';
     const seasonTab = SEASON_TABS.includes(sectionName) ? sectionName : sectionName === 'race' ? 'history' : null;
     if (seasonTab) {
         lastSeasonTab = seasonTab;
         const sub = document.getElementById('seasonSubNav');
         sub.classList.remove('hidden');
         sub.querySelectorAll('.sub-tab').forEach(b => b.classList.toggle('active', b.dataset.seasonTab === seasonTab));
+        if (seasonTab.startsWith('rank-')) { window.RankingUI?.setView(seasonTab === 'rank-cars' ? 'cars' : 'drivers'); sectionName = 'rankings'; }
     }
 
     // Mit Feature Flag "live" sind Fahrer, Fahrzeuge, Strecken, Saisons und Renneinstellungen Unterbereiche von „Setup“
@@ -479,10 +481,8 @@ function showSection(sectionName) {
 
     if (sectionName === 'rankings') {
         RankingUI.update();
-        document.getElementById('rankSubNav').classList.remove('hidden');
     } else if (sectionName === 'history') {
         HistoryUI.update();
-        // rankSubNav bleibt versteckt
     } else if (sectionName === 'race') {
         // Neue Rennen gehören immer zur aktuellen Saison
         if (window.Seasons.selectedId() !== window.Seasons.current().id) {
@@ -490,7 +490,6 @@ function showSection(sectionName) {
             showToast(`Ansicht auf ${window.Seasons.label(window.Seasons.current())} umgestellt`);
         }
         RaceUI.updateForm();
-        // rankSubNav bleibt versteckt
     } else if (sectionName === 'live') {
         window.LiveUI?.render();
     } else if (sectionName === 'seasons') {
@@ -505,8 +504,6 @@ function showSection(sectionName) {
         window.StatsUI?.reload();
     } else if (sectionName==='records'){
         if(window.RecordsUI?.reload) window.RecordsUI.reload();
-    } else {
-        document.getElementById('rankSubNav').classList.add('hidden');
     }
 }
 
@@ -883,7 +880,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // sub navigation logic for rankings
     // Close GRP modal
     document.getElementById('eloModalClose')?.addEventListener('click',()=>{
         document.getElementById('eloModal')?.classList.add('hidden');
