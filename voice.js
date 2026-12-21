@@ -198,6 +198,37 @@
   };
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { capture: true, passive: true }));
 
+  // Mac/PC (Tristan 21.12.): Nach Stille schläft die Tonausgabe (TV über HDMI/AirPlay) ein und verschluckt den
+  // Anfang des nächsten Tons, z. B. „5, 4“ im Countdown. Ein unhörbares Dauersignal hält sie wach.
+  // Nicht auf iPad/iPhone: Dort ist Web-Audio in Bluefy stumm und soll das <audio>-Element nicht stören.
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let awake = null;
+  const keepAwake = () => {
+    if (IOS) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      if (!awake) {
+        awake = new AC();
+        const osc = awake.createOscillator(), g = awake.createGain();
+        osc.frequency.value = 30; g.gain.value = 0.0003;   // weit unter der Hörschwelle
+        osc.connect(g).connect(awake.destination); osc.start();
+      }
+      if (awake.state !== 'running') awake.resume().catch(() => {});
+    } catch (e) {}
+  };
+  ['pointerdown', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, keepAwake, { capture: true, passive: true }));
+
+  // Countdown-Zahlen fertig geladen im Speicher, damit jede Zahl ohne Ladezeit startet
+  const countUrl = new Map();   // Quelle → blob-URL
+  function holdCount (src) {
+    if (countUrl.has(src)) return;
+    countUrl.set(src, null);
+    fetch(src).then(r => { if (!r.ok) throw new Error(); return r.blob(); })
+      .then(b => countUrl.set(src, URL.createObjectURL(b)))
+      .catch(() => countUrl.delete(src));
+  }
+
   function decodeCtx () {
     if (ctx) return ctx;
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -286,7 +317,7 @@
     return new Promise(resolve => {
       if (my !== token) return resolve('unterbrochen');
       const a = player;
-      a.src = src;
+      a.src = countUrl.get(src) || src;
       current = a;
       a.onended = () => resolve(my === token ? 'ok' : 'unterbrochen');
       a.onerror = () => resolve('Ton nicht ladbar');
@@ -391,6 +422,7 @@
   async function preload () {
     const man = await loadManifest();
     await Promise.all(Object.keys(man.phrases || {}).map(k => fetch(phraseSrc(k)).catch(() => {})));
+    Object.keys(man.phrases || {}).filter(k => k.startsWith('count_')).forEach(k => holdCount(phraseSrc(k)));
     if (decodeCtx()) { const cfg = cutCfg(); Object.keys(man.phrases || {}).forEach(k => decoded(phraseSrc(k), cfg).catch(() => {})); }   // schon dekodiert bereithalten
   }
 
