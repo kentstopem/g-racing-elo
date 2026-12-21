@@ -63,21 +63,17 @@
         </div>
         
         <div class="nav">
-            <button class="nav-btn active" data-section="rankings"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>G!RP</button>
+            <button class="nav-btn active" data-section="season"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Saison</button>
             <button class="nav-btn nav-live" data-open="livecenter" title="Livecenter öffnen"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>Live</button>
-            <button class="nav-btn" data-section="season"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Saison</button>
             <button class="nav-btn" data-section="halloffame"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg>Ruhmeshalle</button>
-            <button class="nav-btn admin-only" data-section="setup" data-feature="live" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Setup</button>
             <button class="nav-btn" data-section="workshop"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg>Werkstatt</button>
+            <button class="nav-btn admin-only" data-section="setup" data-feature="live" style="display:none"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Setup</button>
         </div>
 
-        <!-- Sub navigation for Rankings -->
-        <div id="rankSubNav" class="sub-nav hidden">
-            <button class="sub-tab active" data-rank="drivers"><svg class="ic" aria-hidden="true"><use href="#i-driver"/></svg>Fahrer</button>
-            <button class="sub-tab" data-rank="cars"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg>Fahrzeuge</button>
-        </div>
-        <!-- Saison-Unterbereiche: Rennen, Rekorde, Statistik -->
-        <div id="seasonSubNav" class="sub-nav hidden">
+        <!-- Saison-Unterbereiche: Ranglisten (vormals Reiter „G!RP“), Rennen, Rekorde, Statistik -->
+        <div id="seasonSubNav" class="sub-nav">
+            <button class="sub-tab active" data-season-tab="rank-drivers"><svg class="ic" aria-hidden="true"><use href="#i-driver"/></svg>Fahrer-G!RP</button>
+            <button class="sub-tab" data-season-tab="rank-cars"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg>Auto-G!RP</button>
             <button class="sub-tab" data-season-tab="history"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Rennen</button>
             <button class="sub-tab" data-season-tab="records"><svg class="ic" aria-hidden="true"><use href="#i-medal"/></svg>Rekorde</button>
             <button class="sub-tab" data-season-tab="stats"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Statistik</button>
