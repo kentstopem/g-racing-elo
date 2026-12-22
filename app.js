@@ -902,7 +902,7 @@ async function init() {
         updateAuthUI();
         updateTagline();
         const v = document.getElementById('appVersion');
-        if (v && window.APP_VERSION) v.textContent = window.APP_VERSION;
+        if (v && window.APP_VERSION) v.textContent = window.APP_VERSION_LABEL || window.APP_VERSION;
         // © 2025–<aktuelles Jahr>
         const year = new Date().getFullYear();
         const cy = document.getElementById('copyrightYear');
