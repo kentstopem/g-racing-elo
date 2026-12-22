@@ -3,7 +3,8 @@
   const deDate=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');return m?`${m[3]}.${m[2]}.${m[1]}`:(d||'');};
   const db=firebase.firestore();
   const RECORD_COLL='lapRecords';
-  let currentMode='all'; // 'all' | 'driver' | 'car' – Schalter wie in der Livecenter-Rekordübersicht (Tristan 07.12.)
+  let currentMode='all';
+  let filt={}; // Filter { driver, car } (Tristan 22.12.) // 'all' | 'driver' | 'car' – Schalter wie in der Livecenter-Rekordübersicht (Tristan 07.12.)
 
   const viewDiv=document.getElementById('recordsView');
   const formDiv=document.getElementById('recordForm');
@@ -14,7 +15,7 @@
     const all=window.recordsInView?.()||window.appData.lapRecords||[];
     const t=window.Seasons?.track?.(window.Seasons?.viewTrackId?.());
     const title='Rekorde'+(t?.name?` · ${t.name}`:'');
-    viewDiv.innerHTML=window.Livecenter?.recordsView?.(all,currentMode,title)||'';
+    viewDiv.innerHTML=window.Livecenter?.recordsView?.(all,currentMode,title,filt)||'';
   }
 
   function renderForm(){
@@ -80,9 +81,9 @@
   function init(){
     viewDiv?.addEventListener('click',e=>{
       const seg=e.target.closest('[data-act=pageRecKind]');
-      if(seg){ currentMode=seg.dataset.k; renderView(); return; }
+      if(seg){ currentMode=window.Livecenter.recordsAction(seg,currentMode,filt); renderView(); return; }
       const tile=e.target.closest('.lc-rl-slot'); if(!tile) return;
-      if(currentMode==='car') window.openEloModal?.('car',idOf(tile.dataset.car));
+      if(currentMode==='car'&&!filt.driver&&!filt.car) window.openEloModal?.('car',idOf(tile.dataset.car));
       else window.openEloModal?.('driver',idOf(tile.dataset.driver));
     });
     // Fahrzeugbilder laden nach und nach → Ansicht neu zeichnen
