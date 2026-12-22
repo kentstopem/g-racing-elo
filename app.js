@@ -377,7 +377,12 @@ function seasonSelHtml(variant = '') {
         return `<option value="${escapeHtml(String(s.id))}"${String(s.id) === String(cur) ? ' selected' : ''}>${escapeHtml(label)}</option>`;
     });
     if (variant !== 'track' && S.list().length > 1) opts.push(`<option value="${S.ALL}"${S.isAll() ? ' selected' : ''}>Alle</option>`);
-    return `<select class="season-inline${variant ? ' season-inline-' + variant : ''}" data-season-sel aria-label="Saison wählen">${opts.join('')}</select>`;
+    // Angezeigt wird „Saison 2026/27“ bzw. „Alle Saisons“, in der Liste nur „2026/27“ bzw. „Alle“ (Tristan 22.12.):
+    // sichtbarer Text + unsichtbares natives Select darüber
+    const selS = variant === 'track' && S.isAll() ? S.current() : S.selectedSeason();
+    const selT = selS ? S.track(selS.trackId) : null;
+    const shown = !selS ? 'Alle Saisons' : variant === 'track' ? `${selT ? (selT.name || selT.short) + ' · ' : ''}${S.label(selS)}` : S.label(selS);
+    return `<span class="season-inline${variant ? ' season-inline-' + variant : ''}"><span>${escapeHtml(shown)}</span><select class="season-native" data-season-sel aria-label="Saison wählen">${opts.join('')}</select></span>`;
 }
 window.seasonSelHtml = seasonSelHtml;
 
