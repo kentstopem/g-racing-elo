@@ -62,8 +62,9 @@
 
     if(header){
       const title=isDriver?'Fahrer':'Fahrzeug';
-      const text=all?`${title}-Ewige Tabelle`:(S.hasSeasons()?`${title}-Rangliste · ${S.label(S.selectedSeason())}`:`${title}-Rangliste`);
-      header.innerHTML=window.Helpers.icon(isDriver?'trophy':'car')+esc(text);
+      const text=all?`${title}-Ewige Tabelle`:`${title}-Rangliste`;
+      const sel=window.seasonSelHtml?.()||'';
+      header.innerHTML=window.Helpers.icon(isDriver?'trophy':'car')+esc(text)+(sel?`<span class="season-sep">·</span>${sel}`:'');
     }
 
     const showPodium=sorted.length>=3;

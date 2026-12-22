@@ -14,8 +14,11 @@
     if(!viewDiv) return;
     const all=window.recordsInView?.()||window.appData.lapRecords||[];
     const t=window.Seasons?.track?.(window.Seasons?.viewTrackId?.());
-    const title='Rekorde'+(t?.name?` · ${t.name}`:'');
+    const sel=window.seasonSelHtml?.('track')||'';
+    const title='Rekorde'+(!sel&&t?.name?` · ${t.name}`:'');
     viewDiv.innerHTML=window.Livecenter?.recordsView?.(all,currentMode,title,filt)||'';
+    // Saison-/Streckenauswahl direkt im Titel (Tristan 22.12.)
+    if(sel) viewDiv.querySelector('.lc-pick-head b')?.insertAdjacentHTML('beforeend',`<span class="season-sep">·</span>${sel}`);
   }
 
   function renderForm(){
