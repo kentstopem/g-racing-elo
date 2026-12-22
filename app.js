@@ -369,13 +369,20 @@ function seasonSelHtml(variant = '') {
     if (!S?.hasSeasons()) return '';
     const opts = [...S.list()].reverse().map(s => {
         const t = S.track(s.trackId);
-        const label = variant === 'track' ? `${t ? (t.name || t.short) + ' · ' : ''}${S.label(s).replace(/^Saison\s+/, '')}` : S.label(s);
+        // nur die Jahreszahlen, ohne „Saison“ (Tristan 22.12.)
+        const yrs = S.label(s).replace(/^Saison\s+/, '');
+        const label = variant === 'track' ? `${t ? (t.name || t.short) + ' · ' : ''}${yrs}` : yrs;
         // Rekorde kennen kein „Alle Saisons“ (Tristan 22.12.): dann ist die laufende Saison gewählt
         const cur = variant === 'track' && S.isAll() ? S.current()?.id : S.selectedId();
         return `<option value="${escapeHtml(String(s.id))}"${String(s.id) === String(cur) ? ' selected' : ''}>${escapeHtml(label)}</option>`;
     });
-    if (variant !== 'track' && S.list().length > 1) opts.push(`<option value="${S.ALL}"${S.isAll() ? ' selected' : ''}>Alle Saisons</option>`);
-    return `<select class="season-inline${variant ? ' season-inline-' + variant : ''}" data-season-sel aria-label="Saison wählen">${opts.join('')}</select>`;
+    if (variant !== 'track' && S.list().length > 1) opts.push(`<option value="${S.ALL}"${S.isAll() ? ' selected' : ''}>Alle</option>`);
+    // Angezeigt wird „Saison 2026/27“ bzw. „Alle Saisons“, in der Liste nur „2026/27“ bzw. „Alle“ (Tristan 22.12.):
+    // sichtbarer Text + unsichtbares natives Select darüber
+    const selS = variant === 'track' && S.isAll() ? S.current() : S.selectedSeason();
+    const selT = selS ? S.track(selS.trackId) : null;
+    const shown = !selS ? 'Alle Saisons' : variant === 'track' ? `${selT ? (selT.name || selT.short) + ' · ' : ''}${S.label(selS)}` : S.label(selS);
+    return `<span class="season-inline${variant ? ' season-inline-' + variant : ''}"><span>${escapeHtml(shown)}</span><select class="season-native" data-season-sel aria-label="Saison wählen">${opts.join('')}</select></span>`;
 }
 window.seasonSelHtml = seasonSelHtml;
 

@@ -914,8 +914,10 @@ label[for="drvPron"] .ic { width: 17px; height: 17px; vertical-align: -0.2em; ma
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
   background-position: calc(100% - 7px) 55%, calc(100% - 2px) 55%; background-size: 5px 5px; background-repeat: no-repeat;
 }
-.season-inline:focus-visible { outline: 2px solid var(--iu-accent); outline-offset: 2px; }
-.season-inline option { color: #1D1D1F; font-weight: 400; }
+.season-inline { position: relative; display: inline-block; vertical-align: baseline; }
+.season-inline:has(.season-native:focus-visible) { outline: 2px solid var(--iu-accent); outline-offset: 2px; }
+.season-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; appearance: auto; -webkit-appearance: menulist; }
+.season-native option { color: #1D1D1F; font-weight: 400; }
 .lc-recs-page .season-sep { color: #9EA3AD; }
 .stats-season-h { margin: 0; font-size: 1.15em; }
 .lc-recs-page .season-sep { display: none; }
