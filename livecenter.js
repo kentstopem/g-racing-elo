@@ -259,10 +259,13 @@
     }
   }
 
-  function stopSession ({ keepSnap = false } = {}) {
+  function stopSession ({ keepSnap = false, discard = false } = {}) {
     const watching = source?.kind === 'view';
     if (!watching && !fromLog) { try { countLaps(); } catch (e) { console.error(e); } }
     clearInterval(loop); loop = null;
+    // Rennen beendet, aber nicht in G!RP gespeichert (und nicht „Nicht werten“): auf dem Gerät aufheben (Tristan 22.12.)
+    if (discard) dropUnsaved();
+    if (session && !watching && !discard && session.mode === 'race' && session.phase === 'finished' && !girpDone) keepUnsaved();
     if (session && !keepSnap && !watching) { clearSnap(); if (!fromLog) window.SessionLog?.finish('geschlossen'); }
     if (session && !watching && cfg.broadcast && !fromLog) endBroadcast();
     fromLog = false;
@@ -443,9 +446,9 @@
       const lapsDone = Math.max(0, ...saved.snap.cars.map(c => c.laps || 0));
       const mins = Math.max(0, Math.round((Date.now() - saved.at) / 60000));
       const what = `${MODE_LABEL[o.mode] || 'Sitzung'}${o.mode === 'race' ? ` · Rd. ${lapsDone} von ${o.laps}` : ` · ${lapsDone} Rd.`}${saved.snap.state.phase === 'finished' ? ' · beendet, noch nicht gespeichert' : ''}`;
-      const ok = canEdit() && (saved.fromLog || cfg.source === 'sim' || cuHub()?.state === 'connected');
+      const ok = canEdit() && (saved.fromLog || saved.key === UNSAVED || cfg.source === 'sim' || cuHub()?.state === 'connected');
       return `<div class="lc-resume-bar">
-        <div><b>${saved.fromLog ? 'Aus dem Log nachgebaut' : 'Unterbrochen'}: ${esc(what)}</b><span>${n} Fahrer · gesichert ${mins < 1 ? 'gerade eben' : `vor ${mins} Min.`}${ok || !canEdit() ? '' : ' · erst mit der CU verbinden'}</span></div>
+        <div><b>${saved.fromLog ? 'Aus dem Log nachgebaut' : saved.key === UNSAVED ? 'Nicht gespeichert' : 'Unterbrochen'}: ${esc(what)}</b><span>${n} Fahrer · gesichert ${mins < 1 ? 'gerade eben' : `vor ${mins} Min.`}${ok || !canEdit() ? '' : ' · erst mit der CU verbinden'}</span></div>
         ${canEdit() ? `<button class="lc-btn lc-ghost" data-act="discardSaved">${discardArmed ? 'Wirklich verwerfen?' : 'Verwerfen'}</button>
         <button class="lc-btn lc-primary" data-act="resumeSaved" ${ok ? '' : 'disabled'}>Fortsetzen</button>` : ''}
       </div>`;
@@ -660,14 +663,27 @@
       localStorage.setItem(SNAP, JSON.stringify({ at: snapAt, snap: session.snapshot(source.now()), qualiBests, qualiResult, baseRecords, redReason, startWall, fromLog, lightsRunning: false }));
     } catch (e) { console.warn('Sicherung fehlgeschlagen', e); }
   }
+  // Zweiter Platz nur für ein beendetes, nicht gespeichertes Rennen: überlebt die nächste Sitzung (die SNAP überschreibt)
+  const UNSAVED = 'lcUnsaved';
+  function keepUnsaved () {
+    try { localStorage.setItem(UNSAVED, JSON.stringify({ at: Date.now(), snap: session.snapshot(source.now()), qualiBests, qualiResult, baseRecords, redReason: '', startWall, fromLog, lightsRunning: false })); }
+    catch (e) { console.warn('Sicherung fehlgeschlagen', e); }
+  }
   function readSnap () {
-    try { const x = JSON.parse(localStorage.getItem(SNAP) || 'null'); return x?.snap?.v === 1 ? x : null; } catch (e) { return null; }
+    for (const key of [SNAP, UNSAVED]) {
+      try { const x = JSON.parse(localStorage.getItem(key) || 'null'); if (x?.snap?.v === 1) return { ...x, key }; } catch (e) {}
+    }
+    return null;
   }
   function clearSnap () { try { localStorage.removeItem(SNAP); } catch (e) {} }
+  const dropUnsaved = () => { try { localStorage.removeItem(UNSAVED); } catch (e) {} };
+  // Verwerfen: ein beendetes Rennen liegt evtl. in beiden Plätzen → beide weg
+  const clearSaved = saved => { try { localStorage.removeItem(saved?.key || SNAP); } catch (e) {} if (saved?.snap?.state?.phase === 'finished') dropUnsaved(); };
 
   function restoreSession () {
     const saved = readSnap();
     if (!saved || session) return;
+    if (saved.key === UNSAVED || saved.snap.state?.phase === 'finished') dropUnsaved();   // läuft jetzt wieder als Sitzung (SNAP)
     const records = saved.snap.opts.records || [];
     const entries = saved.snap.cars.map(c => ({ ctrl: c.ctrl, driverId: c.driverId, carId: c.carId }));
     qualiBests = saved.qualiBests || {};
@@ -678,7 +694,7 @@
     fromLog = !!saved.fromLog;
     attachSource(entries, records, saved.snap.opts.track || {});
     session = window.RaceEngine.Session.restore(saved.snap, source.now());
-    if (!fromLog) window.SessionLog?.resume();
+    if (!fromLog && saved.key !== UNSAVED) window.SessionLog?.resume();
     session.on(onEngine);
     // CU: Boxenstatus wie vor dem Absturz annehmen, damit nur echte Änderungen gemeldet werden
     if (source.pit) for (const c of session.cars.values()) source.pit[c.ctrl] = !!c.inPit;
@@ -977,7 +993,7 @@
     if (res.error) { window.Helpers.showToast?.(`Nicht gespeichert: ${res.error}`, { icon: 'alert' }); shellKey = ''; renderLive(); return; }
     girpDone = true; girpShown = preview;
     saveDetails(res.race.id, preview);
-    clearSnap();
+    clearSnap(); dropUnsaved();
     window.Helpers.showToast?.('Ergebnis in G!RP gespeichert');
     castFull = false; broadcast(true);
     shellKey = ''; renderLive();
@@ -1600,7 +1616,7 @@
           ${session.mode === 'quali' && canEdit() ? `<button class="lc-btn lc-primary lc-big" data-act="raceFromQuali">Rennen mit ${cfg.raceLaps} Runden starten</button>
             <span class="lc-laps-adj"><button class="lc-btn" data-act="raceLaps" data-d="-1" aria-label="eine Runde weniger">−</button><button class="lc-btn" data-act="raceLaps" data-d="1" aria-label="eine Runde mehr">+</button></span>` : ''}
           ${session.mode !== 'practice' && canEdit() && !girpDone ? `<button class="lc-btn" data-act="restartNow">${restartLabel()}</button>` : ''}
-          ${source.kind === 'view' ? '' : '<button class="lc-btn" data-act="again">Zurück zur Vorbereitung</button>'}
+          ${source.kind === 'view' || (race && !girpDone) ? '' : '<button class="lc-btn" data-act="again">Zurück zur Vorbereitung</button>'}
           ${race && girpDone && canEdit() ? `<div class="lc-next"><span>Nächstes Rennen</span>
             <button class="lc-btn" data-act="next" data-how="same">Gleiche Paarungen</button>
             <button class="lc-btn" data-act="next" data-how="swap">Autos rotieren</button>
@@ -1867,7 +1883,7 @@
       case 'cast': toggleBroadcast(); if (session) { shellKey = ''; renderLive(); } else renderSetup(); break;
       case 'watch': startWatch(); break;
       case 'resumeSaved': discardArmed = false; restoreSession(); break;
-      case 'discardSaved': if (discardArmed) { clearSnap(); discardArmed = false; } else discardArmed = true; renderSetup(); break;
+      case 'discardSaved': if (discardArmed) { clearSaved(readSnap()); discardArmed = false; } else discardArmed = true; renderSetup(); break;
       case 'lights': lightsGo(); break;
       case 'red': session.redFlag(source.now(), 'manual'); break;
       case 'reset': session.reset(source.now()); ticker = []; lapFlash = {}; note(null, 'Zeiten und Runden zurückgesetzt'); renderLive(); break;
@@ -1899,7 +1915,7 @@
       case 'finish': session.finish(source.now()); break;
       case 'again': stopSession(); enterSetup(); break;
       case 'noScore':   // Testrennen: nichts speichern, Sicherung verwerfen
-        if (noScoreArmed) { noScoreArmed = false; try { countLaps({ unscored: true }); } catch (err) { console.error(err); } stopSession(); enterSetup(); window.Helpers.showToast?.('Rennen nicht gewertet'); }
+        if (noScoreArmed) { noScoreArmed = false; try { countLaps({ unscored: true }); } catch (err) { console.error(err); } stopSession({ discard: true }); enterSetup(); window.Helpers.showToast?.('Rennen nicht gewertet'); }
         else { noScoreArmed = true; shellKey = ''; renderLive(); setTimeout(() => { noScoreArmed = false; shellKey = ''; renderLive(); }, 3000); }
         break;
       case 'end':
