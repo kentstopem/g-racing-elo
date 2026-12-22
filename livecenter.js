@@ -1815,6 +1815,8 @@
     const qOpen = session.mode === 'quali' ? [...session.cars.values()].filter(c => !c.done && !c.status) : [];
     const qualiEarly = canEdit() && phase === 'green' && qOpen.length === 1 && session.cars.size > 1 && qOpen[0].best != null
       && [...session.cars.values()].every(c => c === qOpen[0] || c.status || c.best == null || c.best > qOpen[0].best);
+    // Startaufstellung vor dem ersten Start: „Zurück zur Vorbereitung“ statt „Hauptmenü“ in der Kopfzeile (Tristan 22.12.)
+    const gridBack = canEdit() && session.mode === 'race' && phase === 'lights' && !session.lightsRunning && !session.restarts;
     const key = [qualiEarly, canEdit(), phase, session.leaderFinished, simOpen, menuCtrl, liveCarPick, JSON.stringify(addPanel), dmgPanel ? `${dmgPanel.ctrl}${dmgPanel.type}${dmgPanel.step}${dmgPanel.carId}${dmgPanel.critical}` : '', menuCar?.carId, session.cars.size, menuCar ? `${menuCar.penaltyMs}${menuCar.status}` : '', voiceOn, overlayOn,
       session.lights, session.lightsRunning, endArmed, restartArmed, [...redSwapped].join(), [...redTuneWait].join(), redBound, source.want, source.kind === 'cu' ? cuHub()?.state : '', noScoreArmed, cfg.broadcast, source.speed, st.length, session.restarts, redReason, JSON.stringify(redPen), cfg.raceLaps, (resultOrder || []).join(), [...recPick].join(), recState, girpDone, girpSaving, resTab,
       phase === 'red' ? st.map(s => s.ctrl + s.status + s.penaltySec + s.inPit + Math.round(s.pitStandMs / 100) + 'L' + s.laps).join() : ''].join('|');
@@ -1848,7 +1850,7 @@
             ${canEdit() && session.mode === 'practice' && ['green', 'red'].includes(phase) ? '<button class="lc-btn lc-yellow" data-act="reset">Zurücksetzen</button>' : ''}
             ${canEdit() && source.kind === 'cu' && cuHub()?.state !== 'connected' ? `<button class="lc-btn lc-danger" data-act="cuRe" ${cuHub()?.state === 'connecting' ? 'disabled' : ''}>${cuHub()?.state === 'connecting' ? 'CU verbindet neu …' : 'CU neu verbinden'}</button>` : ''}
             ${canEdit() && (phase === 'green' || (phase === 'lights' && session.lightsRunning)) ? '<button class="lc-btn lc-danger" data-act="red">Rote Flagge</button>' : ''}
-            ${source.kind === 'view' ? '<button class="lc-btn lc-ghost" data-act="close">Schließen</button>' : phase === 'finished' ? '' : '<button class="lc-btn lc-ghost" data-act="end">Hauptmenü</button>'}
+            ${source.kind === 'view' ? '<button class="lc-btn lc-ghost" data-act="close">Schließen</button>' : phase === 'finished' ? '' : gridBack ? '<button class="lc-btn lc-ghost" data-act="gridCancel">Zurück zur Vorbereitung</button>' : '<button class="lc-btn lc-ghost" data-act="end">Hauptmenü</button>'}
           </div>
         </header>
         ${bandHtml}
@@ -1948,7 +1950,15 @@
       case 'openMenu': menuCtrl = ctrl; addPanel = null; dmgPanel = null; renderLive(); break;
       case 'status': session.setStatus(menuCtrl, b.dataset.s || null); menuCtrl = null; renderLive(); break;
       case 'finish': session.finish(source.now()); break;
-      case 'again': stopSession(); enterSetup(); break;
+      case 'again': {
+        // Nach einem gespeicherten Rennen steht der Event-Wähler wieder auf „Freies Training“ (Tristan 22.12.)
+        const savedRace = session?.mode === 'race' && girpDone;
+        stopSession();
+        if (savedRace) { cfg.mode = 'practice'; saveCfg(); }
+        enterSetup(); break;
+      }
+      // Startaufstellung vor dem ersten Start: versehentlich freigegeben → zurück, nichts wird gewertet (Tristan 22.12.)
+      case 'gridCancel': if (session && session.phase === 'lights' && !session.restarts && !session.lightsRunning) { stopSession({ discard: true }); enterSetup(); } break;
       case 'noScore':   // Testrennen: nichts speichern, Sicherung verwerfen
         if (noScoreArmed) { noScoreArmed = false; try { countLaps({ unscored: true }); } catch (err) { console.error(err); } stopSession({ discard: true }); enterSetup(); window.Helpers.showToast?.('Rennen nicht gewertet'); }
         else { noScoreArmed = true; shellKey = ''; renderLive(); setTimeout(() => { noScoreArmed = false; shellKey = ''; renderLive(); }, 3000); }
