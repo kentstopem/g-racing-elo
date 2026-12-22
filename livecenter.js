@@ -898,6 +898,8 @@
     const fc = filt.car != null && filt.car !== '' ? String(filt.car) : null;
     const filtered = !!(fd || fc);
     if (filtered) kind = 'all';
+    // Zeiten ab 10 s sind keine echten Rekorde (Tristan 22.12.)
+    all = all.filter(r => r.time < 10);
     const best = new Map();
     const key = r => kind === 'driver' ? `${r.driverId}` : kind === 'car' ? `${r.carId}` : `${r.driverId}|${r.carId}`;
     for (const r of all) { const k = key(r), b = best.get(k); if (!b || r.time < b.time) best.set(k, r); }
