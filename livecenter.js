@@ -1148,7 +1148,8 @@
       case 'trackRecord': say(type, 'track_record', d.driverId, 0, d.carId ?? session.cars.get(d.ctrl)?.carId); note(d.ctrl, `${name}: Streckenrekord ${fmt(d.ms)} s`, 'rec'); break;
       case 'personalRecord': say(type, 'personal_record', d.driverId); note(d.ctrl, `${name}: persönlicher Rekord ${fmt(d.ms)} s`, 'pb'); break;
       case 'fastestLap':
-        if (session.mode === 'race' && (session.cars.get(d.ctrl)?.laps ?? 0) >= 2) { say(type, 'fastest_lap', d.driverId); note(d.ctrl, `${name}: schnellste Runde ${fmt(d.ms)} s`, 'fl'); }
+        // Quali: jede neue Bestzeit der Session, außer der allerersten Runde (Tristan 22.12.)
+        if ((session.mode === 'race' && (session.cars.get(d.ctrl)?.laps ?? 0) >= 2) || (session.mode === 'quali' && d.previous != null)) { say(type, 'fastest_lap', d.driverId); note(d.ctrl, `${name}: schnellste Runde ${fmt(d.ms)} s`, 'fl'); }
         break;
       case 'pitCall': say(type, 'pit_call', d.driverId); note(d.ctrl, `${name}: Tank bald leer`, 'warn'); break;
       case 'fuelCritical': say(type, 'fuel_critical', d.driverId); note(d.ctrl, `${name}: jetzt tanken!`, 'warn'); break;

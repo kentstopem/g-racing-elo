@@ -306,13 +306,14 @@
       else if (rec.personal == null || ms < rec.personal) kind = 'personalRecord';
       if (rec.car == null || ms < rec.car) this.emit('carRecord', { ctrl: c.ctrl, driverId: c.driverId, carId: c.carId, ms, previous: rec.car ?? null, trackRecord: kind === 'trackRecord', personalRecord: kind === 'personalRecord' });
       const fastest = this.sessionBest == null || ms < this.sessionBest.ms;
+      const prevBest = this.sessionBest?.ms ?? null;
       if (fastest) this.sessionBest = { ctrl: c.ctrl, driverId: c.driverId, carId: c.carId, ms };
       // Jede neue Paarungs-Bestzeit zählt ab sofort mit (auch für Fahrzeug-Rekorde nach einem Autowechsel)
       if (rec.pair == null || ms < rec.pair) this.records.push({ driverId: c.driverId, carId: c.carId, ms, session: true });
       if (kind) {
         this.emit(kind, { ctrl: c.ctrl, driverId: c.driverId, carId: c.carId, ms, previous: kind === 'trackRecord' ? rec.track?.ms ?? null : rec.personal });
       } else if (fastest) {
-        this.emit('fastestLap', { ctrl: c.ctrl, driverId: c.driverId, ms });
+        this.emit('fastestLap', { ctrl: c.ctrl, driverId: c.driverId, ms, previous: prevBest });
       }
       return { personalBefore, kind, fastest };
     }
