@@ -92,18 +92,19 @@
         {key:'best',label:'Bestzeit (s)'},
         {key:'elo',label:'G!RP'}
      ];
-     let html=`<table class="record-table"><thead><tr>`;
+     // Zähler vorn, folgt der aktuellen Sortierung (Tristan 22.12.)
+     let html=`<table class="record-table"><thead><tr><th class="stat-cnt">#</th>`;
      headers.forEach(h=>{
         const dir=(sortKey===h.key? (sortDir===1?'▲':'▼'):'');
         html+=`<th data-key="${h.key}">${h.label} ${dir}</th>`;
      });
      html+=`</tr></thead><tbody>`;
-     rows.forEach(r=>{
-        html+=`<tr><td>${r.name?window.Helpers.escapeHtml(r.name):'-'}</td><td>${r.races}</td><td>${r.wins}</td><td>${r.winRate.toFixed(1)}</td><td>${r.rounds}</td><td>${r.firstDate||'-'}</td><td>${r.lastDate||'-'}</td><td>${r.best? r.best.toFixed(3):'-'}</td><td>${r.elo}</td></tr>`;
+     rows.forEach((r,i)=>{
+        html+=`<tr><td class="stat-cnt">${i+1}</td><td>${r.name?window.Helpers.escapeHtml(r.name):'-'}</td><td>${r.races}</td><td>${r.wins}</td><td>${r.winRate.toFixed(1)}</td><td>${r.rounds}</td><td>${r.firstDate||'-'}</td><td>${r.lastDate||'-'}</td><td>${r.best? r.best.toFixed(3):'-'}</td><td>${r.elo}</td></tr>`;
      });
      html+=`</tbody></table>`;
      tblWrap.innerHTML=html;
-     tblWrap.querySelectorAll('th').forEach(th=>{
+     tblWrap.querySelectorAll('th[data-key]').forEach(th=>{
         th.style.cursor='pointer';
         th.onclick=()=>{
            const k=th.dataset.key; if(k===sortKey){sortDir*=-1;}else{sortKey=k;sortDir=1;} render();

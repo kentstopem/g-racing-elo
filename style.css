@@ -926,3 +926,6 @@ label[for="drvPron"] .ic { width: 17px; height: 17px; vertical-align: -0.2em; ma
   .season-sep { display: none; }
   .ranking-header .season-inline, h2 .season-inline { display: block; width: max-content; margin-top: 4px; font-size: .9em; }
 }
+
+/* Statistik: laufende Nummer (Tristan 22.12.) */
+.record-table .stat-cnt { width: 1%; padding-right: 4px; color: var(--text-muted); text-align: right; white-space: nowrap; }
