@@ -207,11 +207,11 @@
             <div class="flex justify-between items-center" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
             <h2><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Renn-Historie</h2>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button class="ranking-filter-btn" id="historyFilterBtn"><svg class="ic" aria-hidden="true"><use href="#i-filter"/></svg>Filter</button>
                     <button class="btn admin-only" id="addRaceBtn" title="Rennen ohne Livecenter von Hand eintragen"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Rennen nachtragen</button>
                     <button class="btn admin-only" id="rebuildEloBtn"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>G!RP neu berechnen</button>
                 </div>
             </div>
+            <div id="historyFilters" class="lc-filt-page"></div>
             <div id="raceHistory"></div>
         </div>
 
@@ -272,23 +272,6 @@
                         </div>
                     </div>
                 </div>
-
-    <!-- History Filter Modal -->
-    <div id="filterModal" class="modal hidden">
-        <div class="modal-content" style="max-width:420px;">
-            <h3 style="margin-bottom:10px;">Filter</h3>
-            <div style="max-height:320px;overflow:auto;margin-bottom:10px;">
-                <strong style="display:block;margin-bottom:6px;">Fahrer</strong>
-                <div id="filterDriverList" style="margin-bottom:12px;"></div>
-                <strong style="display:block;margin-bottom:6px;">Fahrzeuge</strong>
-                <div id="filterCarList"></div>
-                </div>
-            <div style="text-align:right;margin-top:15px;">
-                <button class="btn btn-primary" id="filterApplyBtn">Anwenden</button>
-                <button class="btn" id="filterCancelBtn">Abbrechen</button>
-                        </div>
-                                </div>
-                            </div>
 
     <!-- Ranking Filter Modal -->
     <div id="rankingFilterModal" class="modal hidden">
