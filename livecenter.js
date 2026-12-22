@@ -795,8 +795,8 @@
   function refreshTune () {
     if (root?.hidden) return;
     if (session) { shellKey = ''; renderLive(); return; }
-    const box = root?.querySelector('#lcTune');
-    if (box) box.innerHTML = tuneCardHtml();
+    // Vorbereitung: Tuning steckt in den Zuweisungskacheln (seit 3.4.3), nur diese Teile neu zeichnen (Scrollstand bleibt)
+    root?.querySelectorAll('.lc-tile-tune[data-ctrl]').forEach(el => { el.outerHTML = tileTuneHtml(+el.dataset.ctrl, cfg.assign[el.dataset.ctrl] || {}); });
   }
   /** Vorbereitung: Tuning aller eingeteilten Fahrer auf einen Blick */
   /**
@@ -830,9 +830,9 @@
 
   /** Vorbereitung: Tuning direkt in der Zuweisungskachel unter den Namen, gesendet wird nach jedem −/+ (Tristan 22.12.) */
   function tileTuneHtml (ctrl, a) {
-    if (a.carId == null || !a.driverId || !canEdit()) return '<div class="lc-tile-tune empty"></div>';
+    if (a.carId == null || !a.driverId || !canEdit()) return `<div class="lc-tile-tune empty" data-ctrl="${ctrl}"></div>`;
     const t = tuningOf(a.carId), st = tuneState(ctrl);
-    return `<div class="lc-tile-tune">
+    return `<div class="lc-tile-tune" data-ctrl="${ctrl}">
       ${stepperHtml(ctrl, 'speed', 'Gas', t.speed).replace('<b class="lc-step-val">', '<b class="lc-step-val"><small>Gas</small>')}
       ${stepperHtml(ctrl, 'brake', 'Bremse', t.brake).replace('<b class="lc-step-val">', '<b class="lc-step-val"><small>Bremse</small>')}
       ${st ? `<em class="lc-tune-st lc-tile-tune-st ${st.cls}">${esc(st.txt)}</em>` : ''}
