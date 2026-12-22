@@ -133,7 +133,7 @@ test('Rot halten: nach einem START aus 0 frühestens nach 2,5 s ein zweites (son
   src.close();
 });
 
-test('Ampel: „go“ bei Stufe 6, „released“ erst wenn die CU 0 meldet', () => {
+test('Ampel: „go“ bei Stufe 6, „released“ bei Stufe 7 (Lampen aus, Autos fahren)', () => {
   const { ctx, hub, run } = load();
   run(1000);
   hub.lastStatus = { start: 1 };
@@ -141,10 +141,10 @@ test('Ampel: „go“ bei Stufe 6, „released“ erst wenn die CU 0 meldet', ()
   const evs = []; src.on(e => evs.push(e.type));
   src.onCu({ type: 'status', start: 1, pit: [] });
   src.startLights(); run(200);
-  for (const st of [2, 3, 4, 5, 6, 7]) { hub.lastStatus = { start: st }; src.onCu({ type: 'status', start: st, pit: [] }); }
+  for (const st of [2, 3, 4, 5, 6]) { hub.lastStatus = { start: st }; src.onCu({ type: 'status', start: st, pit: [] }); }
   assert.ok(evs.includes('go'));
   assert.ok(!evs.includes('released'));
-  hub.lastStatus = { start: 0 }; src.onCu({ type: 'status', start: 0, pit: [] });
-  assert.equal(evs.filter(t => t === 'released').length, 1);
+  for (const st of [7, 0]) { hub.lastStatus = { start: st }; src.onCu({ type: 'status', start: st, pit: [] }); }
+  assert.deepEqual(evs.filter(t => t === 'go' || t === 'released'), ['go', 'released']);
   src.close();
 });

@@ -368,8 +368,9 @@
           this.emit({ type: 'stop' });                                          // Start-Taste oder Buzzer
         }
       }
-      // Erst bei 0 gibt die CU die Strecke wirklich frei („Los“ kommt eine Stufe früher): ab hier läuft die Boxenzeit
-      if (st === 0 && this.awaitRelease) { this.awaitRelease = false; this.emit({ type: 'released' }); }
+      // Echte Freigabe = Stufe 7 (alle Lampen aus), nicht 6 („Los“) und nicht erst 0 (~1 s später): Session-Log 21.12.2026,
+      // Autos fuhren schon bei 7 in/aus der Box. Ab hier läuft die Boxenzeit.
+      if ((st === 7 || st === 0) && this.awaitRelease) { this.awaitRelease = false; this.emit({ type: 'released' }); }
       else if (st === 1 || st === 8 || st === 9) this.awaitRelease = false;
       if (st === 1) this.foreignWarned = false;
       // Rote Flagge: Ist die Strecke frei geworden (Ampel nach Doppel-Buzzer durch), ohne Wartezeit zurück auf Rot
