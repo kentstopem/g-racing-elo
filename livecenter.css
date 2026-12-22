@@ -1037,7 +1037,9 @@ html.lc-open .modal { z-index: 6000; }
 .lc-setup-grid { grid-template-columns: 1fr; }
 .lc-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lc-tile { gap: 6px; }
-.lc-tile-car { aspect-ratio: auto; height: 96px; }
+/* Bildhöhe wächst mit der Fensterhöhe (Mac), auf dem iPad bleibt sie bei 96px (Tristan 22.12.) */
+.lc-tile-car { aspect-ratio: auto; height: clamp(96px, calc((100dvh - 700px) / 2), 320px); }
+.lc-tile-tune { max-width: 520px; width: 100%; margin: 0 auto; }
 .lc-tiles { gap: 10px; }
 .lc-tile { padding: 8px 10px 10px; }
 .lc-tile-name.lc-tile-carline { min-height: 0; }
