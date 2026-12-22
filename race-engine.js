@@ -21,6 +21,7 @@
   const DEFERRED = ['win', 'finish', 'lastLap', 'fiveToGo', 'halfway', 'qualiDone', 'end'];
   const MODES = { practice: 'Freies Training', quali: 'Qualifying', race: 'Rennen' };
   const MD = () => window.MasterData;
+  const PEN_REST_MS = 500;   // offene Strafe darunter zählt nicht (weder Anzeige noch DQ)
 
   class Session {
     /**
@@ -206,6 +207,7 @@
       if (!c || !c.penaltyMs || !(sec > 0)) return 0;
       const ms = Math.min(c.penaltyMs, sec * 1000);
       c.penaltyMs -= ms;
+      this.settlePenalty(c);
       c.penaltyLog.push({ sec: -ms / 1000, reason: 'Gutschrift' });
       this.emit('penaltyCredit', { ctrl: c.ctrl, driverId: c.driverId, sec: ms / 1000, openSec: c.penaltyMs / 1000 });
       this.emit('change');
@@ -213,6 +215,8 @@
     }
 
     openPenaltySec (c) { return c.penaltyMs / 1000; }
+    /** Strafen sind ganze Sekunden: ein Rest unter 0,5 s (Rundung, Box-Korrektur) gilt als abgesessen (Tristan 22.12.) */
+    settlePenalty (c) { if (c.penaltyMs < PEN_REST_MS) c.penaltyMs = 0; }
 
     /** Fahrer aus der Wertung nehmen: 'dnf' (ausgefallen) oder 'dq' (disqualifiziert); null hebt es auf */
     setStatus (ctrl, status) {
@@ -513,7 +517,7 @@
       }
       c.pitLog = [];
       if (fuel > 0) c.fuel = Math.max(0, c.fuel - fuel);
-      if (pen > 0) c.penaltyMs += Math.round(pen);
+      if (pen > 0) { c.penaltyMs += pen; this.settlePenalty(c); }      // ungerundet: genau das zurück, was abgesessen wurde
       if (fuel > 0 || pen > 0) this.emit('pitCorrection', { ctrl: c.ctrl, driverId: c.driverId, fuelPct: fuel, penaltySec: Math.round(pen) / 1000 });
     }
 
@@ -685,7 +689,7 @@
       this.phase = 'finished';
       this.endT = t;
       if (this.mode === 'race' && this.dqOpenPenalties) {
-        for (const c of this.cars.values()) if (!c.status && c.penaltyMs > 0) { c.status = 'dq'; c.dqReason = 'offene Strafe'; }
+        for (const c of this.cars.values()) if (!c.status && c.penaltyMs >= PEN_REST_MS) { c.status = 'dq'; c.dqReason = 'offene Strafe'; }
       }
       if (this.mode === 'quali') {
         const pole = this.standings()[0];

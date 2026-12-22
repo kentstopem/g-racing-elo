@@ -909,3 +909,19 @@ test('Rundenrückstand bei Zieldurchfahrt des Siegers (volle Distanz und klassis
     assert.equal(s.phase, 'finished');
   }
 });
+
+test('Box-Durchfahrt mit krummen Zeiten hinterlässt keinen Strafrest, Rest < 0,5 s führt nicht zur DQ', () => {
+  const { s } = race(2, { dqOpenPenalties: true });
+  s.addPenalty(1, 10, 'Test');
+  s.handle({ type: 'pit', ctrl: 1, inPit: true, t: 7000.13 });
+  s.tick(7300.47); s.tick(7540.29);
+  s.handle({ type: 'pit', ctrl: 1, inPit: false, t: 7540.75 });   // kurze Durchfahrt: alles zurück
+  assert.equal(s.cars.get(1).penaltyMs, 10000);
+  s.creditPenalty(1, 5); s.creditPenalty(1, 5);
+  assert.equal(s.cars.get(1).penaltyMs, 0);
+  s.addPenalty(2, 5, 'Test'); s.cars.get(2).penaltyMs = 0.3;        // Altbestand: winziger Rest
+  lap(s, 1, 9000); lap(s, 2, 9100); lap(s, 1, 16000); lap(s, 2, 16100); lap(s, 1, 23000); lap(s, 2, 23100);
+  assert.equal(s.phase, 'finished');
+  assert.equal(s.cars.get(1).status, null);
+  assert.equal(s.cars.get(2).status, null);
+});
