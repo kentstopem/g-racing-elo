@@ -362,24 +362,30 @@ function nowCarRanking() {
 }
 window.nowCarRanking = nowCarRanking;
 
-function renderSeasonSelect() {
-    const sel = document.getElementById('seasonSelect');
-    if (!sel) return;
+// Saison-Auswahl steht in den Überschriften unter Saison (Tristan 22.12.): ein gemeinsamer Zustand für alle Reiter.
+// variant 'track' (Rekorde): Optionen nennen die Strecke zuerst, weil Rekorde pro Strecke gelten.
+function seasonSelHtml(variant = '') {
     const S = window.Seasons;
+    if (!S?.hasSeasons()) return '';
     const opts = [...S.list()].reverse().map(s => {
         const t = S.track(s.trackId);
-        return `<option value="${s.id}">${escapeHtml(S.label(s))}${t ? ' · ' + escapeHtml(t.short || t.name) : ''}</option>`;
+        const label = variant === 'track' ? `${t ? (t.name || t.short) + ' · ' : ''}${S.label(s).replace(/^Saison\s+/, '')}` : S.label(s);
+        return `<option value="${escapeHtml(String(s.id))}"${String(s.id) === String(S.selectedId()) ? ' selected' : ''}>${escapeHtml(label)}</option>`;
     });
-    if (S.hasSeasons() && S.list().length > 1) opts.push(`<option value="${S.ALL}">Alle Saisons</option>`);
-    sel.innerHTML = opts.join('');
-    sel.value = S.selectedId();
-    sel.closest('.season-bar')?.classList.toggle('hidden', !S.hasSeasons());
+    if (S.list().length > 1) opts.push(`<option value="${S.ALL}"${S.isAll() ? ' selected' : ''}>Alle Saisons</option>`);
+    return `<select class="season-inline${variant ? ' season-inline-' + variant : ''}" data-season-sel aria-label="Saison wählen">${opts.join('')}</select>`;
+}
+window.seasonSelHtml = seasonSelHtml;
+
+function renderSeasonSelect() {
+    document.querySelectorAll('[data-season-slot]').forEach(el => { el.innerHTML = seasonSelHtml(el.dataset.seasonSlot); });
 }
 
 function changeSeason(id) {
     window.Seasons.select(id);
     buildView();
     refreshViews({ collection: 'lapRecords' });
+    renderSeasonSelect();
 }
 
 // Alle sichtbaren Bereiche neu zeichnen (Formulareingaben bleiben erhalten)
@@ -909,7 +915,7 @@ async function init() {
         if (cy && year > 2025) cy.textContent = `–${year}`;
         showSection('rankings');
         initNavigation();
-        document.getElementById('seasonSelect')?.addEventListener('change', e => changeSeason(e.target.value));
+        document.addEventListener('change', e => { if (e.target.matches?.('[data-season-sel]')) changeSeason(e.target.value); });
         initDriverManagement();
         initCarManagement();
         appStarted = true;

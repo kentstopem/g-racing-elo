@@ -53,10 +53,6 @@
         <div class="header">
             <div class="header-row">
                 <h1><img src="assets/logo.png" alt="" class="brand-logo"><span>G!lashammer Racing Points</span></h1>
-                <div class="season-bar hidden">
-                    <label for="seasonSelect" class="sr-only">Saison</label>
-                    <select id="seasonSelect" class="season-select"></select>
-                </div>
             </div>
             <div class="the-line" aria-hidden="true"></div>
             <p id="tagline">&nbsp;</p>
@@ -205,7 +201,7 @@
         <!-- Historie Section -->
         <div id="history" class="section">
             <div class="flex justify-between items-center" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-            <h2><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Renn-Historie</h2>
+            <h2><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Renn-Historie<span class="season-sep">·</span><span data-season-slot=""></span></h2>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button class="btn admin-only" id="addRaceBtn" title="Rennen ohne Livecenter von Hand eintragen"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Rennen nachtragen</button>
                     <button class="btn admin-only" id="rebuildEloBtn"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>G!RP neu berechnen</button>
@@ -221,8 +217,8 @@
                 <button class="sub-tab active" id="statsDriversBtn"><svg class="ic" aria-hidden="true"><use href="#i-driver"/></svg>Fahrer</button>
                 <button class="sub-tab" id="statsCarsBtn"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg>Fahrzeuge</button>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
+                <h2 class="stats-season-h"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Statistik<span class="season-sep">·</span><span data-season-slot=""></span></h2>
                 <button class="ranking-filter-btn" id="statsFilterBtn"><svg class="ic" aria-hidden="true"><use href="#i-filter"/></svg>Filter</button>
             </div>
             <div id="statsTableWrap"></div>
