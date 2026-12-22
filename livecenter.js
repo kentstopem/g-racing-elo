@@ -904,7 +904,11 @@
     const key = r => kind === 'driver' ? `${r.driverId}` : kind === 'car' ? `${r.carId}` : `${r.driverId}|${r.carId}`;
     for (const r of all) { const k = key(r), b = best.get(k); if (!b || r.time < b.time) best.set(k, r); }
     const ranked = [...best.values()].sort((a, b) => a.time - b.time);
-    const overall = new Map(ranked.map((r, i) => [r, i + 1]));
+    // Platz in der Gesamtliste aller Paarungen – auch bei „Fahrer“/„Fahrzeuge“ angezeigt (Tristan 22.12.)
+    const pk = r => `${r.driverId}|${r.carId}`, pairBest = new Map();
+    for (const r of all) { const b = pairBest.get(pk(r)); if (!b || r.time < b.time) pairBest.set(pk(r), r); }
+    const overall = new Map([...pairBest.values()].sort((a, b) => a.time - b.time).map((r, i) => [pk(r), i + 1]));
+    const showOverall = filtered || kind !== 'all';
     const list = ranked.filter(r => (!fd || String(r.driverId) === fd) && (!fc || String(r.carId) === fc)).slice(0, 100);
     const tile = (r, i) => {
       const img = r.carId != null ? carImg(r.carId) : null;
@@ -914,7 +918,7 @@
         <div class="lc-rl-top"><span class="lc-rl-pos">${i + 1}</span><b class="lc-rl-main">${esc(main)}</b></div>
         <div class="lc-rl-img">${img ? `<img src="${img}" alt="">` : ''}</div>
         <div class="lc-rl-sub">${esc(sub)}</div>
-        <div class="lc-rl-foot"><b class="lc-rl-time">${fmt(Math.round(r.time * 1000))} s</b><small>${filtered ? `Gesamt ${overall.get(r)}. · ` : ''}${recWhen(r)}</small></div>
+        <div class="lc-rl-foot"><b class="lc-rl-time">${fmt(Math.round(r.time * 1000))} s</b><small>${showOverall ? `<span>Gesamt ${overall.get(pk(r))}.</span>` : ''}<span>${recWhen(r)}</span></small></div>
       </div>`;
     };
     // Auswahl wie bei der Regler-Zuweisung (Kachel-Galerie), nur mit Fahrern bzw. Autos, die auf dieser Strecke einen Rekord haben

@@ -1107,3 +1107,7 @@ html.lc-open .modal { z-index: 6000; }
   .lc-filt-page > .lc-rec-filters .lc-rec-filter { flex: 1 1 0; min-width: 0; }
   .lc-filt-page > .lc-rec-filters .lc-rec-field { width: 100%; min-width: 0; max-width: none; }
 }
+
+/* „Gesamt N.“ und Datum: Umbruch nur dazwischen (Tristan 22.12.) */
+.lc-rl-foot small { display: inline-flex; flex-wrap: wrap; column-gap: 10px; }
+.lc-rl-foot small > span { white-space: nowrap; }
