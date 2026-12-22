@@ -370,9 +370,11 @@ function seasonSelHtml(variant = '') {
     const opts = [...S.list()].reverse().map(s => {
         const t = S.track(s.trackId);
         const label = variant === 'track' ? `${t ? (t.name || t.short) + ' · ' : ''}${S.label(s).replace(/^Saison\s+/, '')}` : S.label(s);
-        return `<option value="${escapeHtml(String(s.id))}"${String(s.id) === String(S.selectedId()) ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+        // Rekorde kennen kein „Alle Saisons“ (Tristan 22.12.): dann ist die laufende Saison gewählt
+        const cur = variant === 'track' && S.isAll() ? S.current()?.id : S.selectedId();
+        return `<option value="${escapeHtml(String(s.id))}"${String(s.id) === String(cur) ? ' selected' : ''}>${escapeHtml(label)}</option>`;
     });
-    if (S.list().length > 1) opts.push(`<option value="${S.ALL}"${S.isAll() ? ' selected' : ''}>Alle Saisons</option>`);
+    if (variant !== 'track' && S.list().length > 1) opts.push(`<option value="${S.ALL}"${S.isAll() ? ' selected' : ''}>Alle Saisons</option>`);
     return `<select class="season-inline${variant ? ' season-inline-' + variant : ''}" data-season-sel aria-label="Saison wählen">${opts.join('')}</select>`;
 }
 window.seasonSelHtml = seasonSelHtml;
