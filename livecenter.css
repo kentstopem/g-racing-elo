@@ -893,6 +893,8 @@ html.lc-open .modal { z-index: 6000; }
 }
 .lc-recs-page .lc-pick-head b { font-size: 20px; }
 .lc-recs-page .lc-rl-grid { overflow: visible; padding-bottom: 60px; }
+/* letzte Kachel rechts ist um 55 % nach unten versetzt → mehr Platz, sonst abgeschnitten (Tristan 22.12.) */
+.lc-recs-page .lc-rl-grid:has(> .lc-rl-slot.r:last-child) { padding-bottom: 160px; }
 .lc-recs-page .lc-rl-slot { cursor: pointer; }
 .lc-recs-page .lc-note { color: #9EA3AD; padding: 8px 0; }
 .lc-lights-band.resume .lc-go { color: #fff; }
