@@ -439,7 +439,7 @@ function initNavigation() {
 let lastSetupTab = 'race-settings';
 let lastSeasonTab = 'rank-drivers';
 // „Saison“ fasst Ranglisten (Fahrer-/Auto-G!RP), Rennen, Rekorde und Statistik zusammen (Tristan 21.12.)
-const SEASON_TABS = ['rank-drivers', 'rank-cars', 'history', 'records', 'stats'];
+const SEASON_TABS = ['rank-drivers', 'records', 'history', 'stats', 'rank-cars'];
 function showSection(sectionName) {
     // Alle Sections verstecken
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
