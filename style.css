@@ -898,3 +898,9 @@ label[for="drvPron"] .ic { width: 17px; height: 17px; vertical-align: -0.2em; ma
 .race-history-item.is-clickable { cursor: pointer; transition: background .15s, border-color .15s; }
 .race-history-item.is-clickable:hover { background: var(--iu-light-grey); }
 .race-next { flex: none; width: 10px; height: 10px; border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: rotate(-45deg); margin: 0 6px 0 4px; }
+
+/* Fahrer-G!RP: inaktive Fahrer sichtbar, markiert (Tristan 22.12.) */
+.rank-inactive { display: inline-block; margin-left: 6px; padding: 1px 6px; border: 1px solid var(--iu-grey); border-radius: var(--radius-btn); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); vertical-align: middle; }
+.podium-name .rank-inactive { margin-left: 4px; border-color: currentColor; color: inherit; opacity: .75; }
+.rank-inact-opt { display: flex; align-items: center; gap: 8px; margin-top: 16px; cursor: pointer; }
+.rank-inact-opt input { width: 20px; height: 20px; accent-color: var(--iu-black); }

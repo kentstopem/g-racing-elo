@@ -7,8 +7,14 @@
   let filterMin=null;
   try{ const v=parseInt(localStorage.getItem(FILTER_KEY)); if(v>0) filterMin=v; }catch(e){}
 
+  // Inaktive Fahrer standardmäßig zeigen, im Filter abschaltbar (Tristan 22.12.)
+  const INACT_KEY='rankingHideInactive';
+  let hideInactive=false;
+  try{ hideInactive=localStorage.getItem(INACT_KEY)==='1'; }catch(e){}
+
   function saveFilter(){
     try{ filterMin?localStorage.setItem(FILTER_KEY,filterMin):localStorage.removeItem(FILTER_KEY); }catch(e){}
+    try{ hideInactive?localStorage.setItem(INACT_KEY,'1'):localStorage.removeItem(INACT_KEY); }catch(e){}
   }
 
   // —————————————— Rendering
@@ -41,7 +47,8 @@
     const S=window.Seasons;
     const minRaces=isDriver?(filterMin||DEFAULT_MIN):1;
     const pool=(isDriver?window.appData.drivers:window.appData.cars)
-      .filter(x=>window.Elo.isActive(x) && x.races>=minRaces);
+      .filter(x=>(window.Elo.isActive(x)||(isDriver&&!hideInactive)) && x.races>=minRaces);
+    const inact=x=>isDriver&&!window.Elo.isActive(x)?' <span class="rank-inactive">inaktiv</span>':'';
     const sorted=[...pool].sort(all
       ? (a,b)=>(b.wins-a.wins)||(b.races-a.races)||(b.totalRounds-a.totalRounds)
       : (a,b)=>b.elo-a.elo);
@@ -66,7 +73,7 @@
         return `<div class="podium-item ${cls}" ${idAttr}="${x.id}" onclick="${open(x)}">
             <div class="podium-position">${places[cls]}</div>
             ${isDriver?'':carImg(x,'podium-car-img')}
-            <div class="podium-name">${esc(x.name)}</div>
+            <div class="podium-name">${esc(x.name)}${inact(x)}</div>
             <div class="podium-elo">${scoreLong(x)}</div>
             <div style="font-size:0.75em;opacity:.9;">${x.races}R · ${x.wins||0}S · ${x.totalRounds||0}Rd</div>
           </div>`;
@@ -85,7 +92,7 @@
       list.innerHTML=sorted.slice(showPodium?3:0).map(x=>`<div class="rank-row"><span class="rank-pos">#${rank++}</span>
           <div class="list-item${isDriver?'':' rank-car'}" ${idAttr}="${x.id}" onclick="${open(x)}">
           ${isDriver?'':`<span class="rank-car-thumb">${carImg(x,'rank-car-img')}</span>`}
-          <div class="rank-car-txt"><strong>${esc(x.name)}</strong><div>${x.races} Rennen · ${x.wins||0} Siege · ${x.totalRounds||0} Runden</div></div>
+          <div class="rank-car-txt"><strong>${esc(x.name)}</strong>${inact(x)}<div>${x.races} Rennen · ${x.wins||0} Siege · ${x.totalRounds||0} Runden</div></div>
           <span class="elo-score">${score(x)}</span></div></div>`).join('');
       if(!isDriver) fillCarImgs(list);
     }
@@ -112,21 +119,24 @@
     const valSpan=document.getElementById('minRacesVal');
     if(!modal||!btn) return;
 
-    const label=()=>{ btn.innerHTML=window.Helpers.icon('filter')+`ab ${filterMin||DEFAULT_MIN} Rennen`; btn.classList.toggle('filter-active',!!filterMin&&filterMin!==DEFAULT_MIN); };
+    const inactBox=document.getElementById('showInactiveChk');
+    const label=()=>{ btn.innerHTML=window.Helpers.icon('filter')+`ab ${filterMin||DEFAULT_MIN} Rennen${hideInactive?' · nur aktive':''}`; btn.classList.toggle('filter-active',(!!filterMin&&filterMin!==DEFAULT_MIN)||hideInactive); };
     label();
 
     btn.addEventListener('click',()=>{
       slider.value=filterMin||DEFAULT_MIN;
       valSpan.textContent=slider.value;
+      if(inactBox) inactBox.checked=!hideInactive;
       modal.classList.remove('hidden');
     });
     slider.addEventListener('input',()=>{ valSpan.textContent=slider.value; });
     document.getElementById('rankingFilterApply').addEventListener('click',()=>{
       filterMin=parseInt(slider.value);
+      if(inactBox) hideInactive=!inactBox.checked;
       saveFilter(); label(); modal.classList.add('hidden'); update();
     });
     document.getElementById('rankingFilterReset').addEventListener('click',()=>{
-      filterMin=null;
+      filterMin=null; hideInactive=false;
       saveFilter(); label(); modal.classList.add('hidden'); update();
     });
     document.getElementById('rankingFilterCancel').addEventListener('click',()=>modal.classList.add('hidden'));
