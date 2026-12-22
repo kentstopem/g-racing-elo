@@ -403,7 +403,7 @@
         <button class="lc-tile-clear" data-act="clear" data-ctrl="${c.n}" aria-label="Regler ${c.name} leeren" title="Leeren" ${(a.driverId || a.carId) && can ? '' : 'hidden'}>×</button>
         <div class="lc-tile-gal">
           <button class="lc-tile-arrow" data-act="carStep" data-ctrl="${c.n}" data-dir="-1" aria-label="Voriges Auto" ${can ? '' : 'disabled'}>‹</button>
-          <button class="lc-tile-car" data-act="carPick" data-ctrl="${c.n}" aria-label="Fahrzeug wählen" ${can ? '' : 'disabled'}>${a.carId != null ? (img ? `<img src="${img}" alt="">` : `<span>${esc(carName(a.carId))}</span>`) : '<span>Fahrzeug wählen</span>'}</button>
+          <button class="lc-tile-car" data-act="carPick" data-ctrl="${c.n}" aria-label="Fahrzeug wählen" ${can ? '' : 'disabled'}>${a.carId != null ? `${carNoHtml(a.carId)}${img ? `<img src="${img}" alt="">` : `<span>${esc(carNameShort(a.carId))}</span>`}` : '<span>Fahrzeug wählen</span>'}</button>
           <button class="lc-tile-arrow" data-act="carStep" data-ctrl="${c.n}" data-dir="1" aria-label="Nächstes Auto" ${can ? '' : 'disabled'}>›</button>
         </div>
         <div class="lc-tile-name lc-tile-carline">${a.carId != null ? carLabelHtml(a.carId, carRank) : '&nbsp;'}</div>
@@ -557,14 +557,18 @@
     const me = list.find(x => x.id === driverId);
     return { pos: i >= 0 ? i + 1 : null, elo: me ? Math.round(me.elo ?? 1000) : null };
   }
+  /** Zuweisung (Tristan 22.12.): Autonummer „(NN)“ steht oben links in der farbigen Bildfläche statt im Namen */
+  const carNoOf = id => MD.carNumber((appData().cars || []).find(c => c.id === id));
+  const carNameShort = id => { const n = carName(id); return carNoOf(id) != null ? n.replace(/^\(\d+\)\s*/, '') : n; };
+  const carNoHtml = id => { const no = carNoOf(id); return no != null ? `<b class="lc-tile-no">${esc(no)}</b>` : ''; };
   /** Fahrzeugzeile: „[Platz] Name (Bestzeit)“ – Platz nach Bestzeit der laufenden Saison (Tristan 22.12.) */
   function carLabelHtml (carId, ranking) {
     const hit = ranking?.get(carId);
-    return `${hit ? `<span class="lc-drv-pos">[${hit.pos}]</span>` : ''}<span class="lc-drv-name">${esc(carName(carId))}</span>${hit ? `<span class="lc-drv-elo">(${fmt(Math.round(hit.time * 1000))} s)</span>` : ''}`;
+    return `${hit ? `<span class="lc-drv-pos">${hit.pos}</span>` : ''}<span class="lc-drv-name">${esc(carNameShort(carId))}</span>${hit ? `<span class="lc-drv-elo">(${fmt(Math.round(hit.time * 1000))} s)</span>` : ''}`;
   }
   function drvLabelHtml (driverId) {
     const { pos, elo } = seasonRankOf(driverId);
-    return `${pos ? `<span class="lc-drv-pos">[${pos}]</span>` : ''}<span class="lc-drv-name">${esc(driverName(driverId))}</span>${elo != null ? `<span class="lc-drv-elo">(${elo})</span>` : ''}`;
+    return `${pos ? `<span class="lc-drv-pos">${pos}</span>` : ''}<span class="lc-drv-name">${esc(driverName(driverId))}</span>${elo != null ? `<span class="lc-drv-elo">(${elo})</span>` : ''}`;
   }
 
   /** Vorbereitung: gewähltes Auto ansagen (Tristan 28.11.), nur bei eingeschaltetem Ton */

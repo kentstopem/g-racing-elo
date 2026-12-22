@@ -1041,3 +1041,6 @@ html.lc-open .modal { z-index: 6000; }
 .lc-tile-carline .lc-drv-pos, .lc-tile-carline .lc-drv-elo { font-size: .9em; }
 .lc-tile-carline .lc-drv-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; }
 .lc-tile-name.lc-tile-carline { min-height: 2.4em; }
+/* Autonummer oben links in der Bildfläche (Tristan 22.12.) */
+.lc-tile-car { position: relative; }
+.lc-tile-car .lc-tile-no { position: absolute; top: 6px; left: 8px; font-size: 18px; font-weight: 800; line-height: 1; color: var(--ct); font-variant-numeric: tabular-nums; pointer-events: none; }
