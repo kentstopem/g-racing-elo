@@ -408,6 +408,7 @@
         </div>
         <div class="lc-tile-name lc-tile-carline">${a.carId != null ? carLabelHtml(a.carId, carRank) : '&nbsp;'}</div>
         <button class="lc-tile-driver ${a.driverId != null ? 'on' : ''}" data-act="drvPick" data-ctrl="${c.n}" aria-label="Fahrer wählen" ${can ? '' : 'disabled'}>${a.driverId != null ? drvLabelHtml(a.driverId) : '– Fahrer –'}</button>
+        ${tileTuneHtml(c.n, a)}
       </div>`;
     }).join('');
     const incomplete = MD.CONTROLLERS.filter(c => { const a = cfg.assign[c.n] || {}; return !!a.driverId !== !!a.carId; });
@@ -460,6 +461,7 @@
         <header class="lc-top lc-setup-top">
           <div class="lc-brand">Livecenter</div>
           <div class="lc-track">${esc(t.name || 'Keine Strecke')}</div>
+          ${recChipHtml()}
           <div class="lc-top-tools">
             ${SIM_OK ? `<div class="lc-seg lc-seg-sm">
               <button data-act="src" data-src="cu" class="${cfg.source === 'cu' ? 'on' : ''}">CU</button>
@@ -491,10 +493,7 @@
             <div class="lc-tiles">${rows}</div>
             ${problems.length || cfg.hint ? `<p class="lc-hint ${problems.length ? 'warn' : ''}" id="lcHint">${esc(problems.length ? problems.join(' · ') : cfg.hint)}</p>` : ''}
           </section>
-          <div class="lc-side">
-            <section id="lcTune" class="lc-card lc-tune-card">${tuneCardHtml()}</section>
-            ${recordTileHtml()}
-          </div>
+
         </div>
         <footer class="lc-setup-foot">
           <div>${entries.length} ${entries.length === 1 ? 'Fahrer' : 'Fahrer'} · ${MODE_LABEL[cfg.mode]}${cfg.mode === 'race' ? ` über ${cfg.raceLaps} Runden` : cfg.mode === 'quali' ? ` · ${cfg.qualiLaps} Runden je Fahrer` : ''}</div>
@@ -828,6 +827,16 @@
     </div>`;
   }
 
+  /** Vorbereitung: Tuning direkt in der Zuweisungskachel unter den Namen, gesendet wird nach jedem −/+ (Tristan 22.12.) */
+  function tileTuneHtml (ctrl, a) {
+    if (a.carId == null || !a.driverId || !canEdit()) return '<div class="lc-tile-tune empty"></div>';
+    const t = tuningOf(a.carId), st = tuneState(ctrl);
+    return `<div class="lc-tile-tune">
+      ${stepperHtml(ctrl, 'speed', 'Gas', t.speed).replace('<b class="lc-step-val">', '<b class="lc-step-val"><small>Gas</small>')}
+      ${stepperHtml(ctrl, 'brake', 'Bremse', t.brake).replace('<b class="lc-step-val">', '<b class="lc-step-val"><small>Bremse</small>')}
+      ${st ? `<em class="lc-tune-st lc-tile-tune-st ${st.cls}">${esc(st.txt)}</em>` : ''}
+    </div>`;
+  }
   function tuneCardHtml (only = null) {
     const list = (session ? [...session.cars.values()].map(c => ({ ctrl: c.ctrl, driverId: c.driverId, carId: c.carId })) : entriesFromCfg())
       .filter(e => !only || only.has(e.ctrl));
@@ -860,25 +869,21 @@
     return m ? `${m[3]}.${m[2]}.${m[1]}${hm}` : '';
   }
 
-  /** Vorbereitung: quadratisches Panel (halbe Spalte) mit dem Streckenrekord unter dem Tuning, Tipp öffnet die Rekord-Übersicht (Tristan 24.11.).
-   *  Zeilen: Zeit · Autobild · Autoname · Fahrer + Datum */
-  function recordTileHtml () {
+
+
+
+  /** Vorbereitung: Streckenrekord als kleiner Knopf in der Kopfzeile, Tipp öffnet die Rekord-Übersicht (Tristan 22.12.) */
+  function recChipHtml () {
     const tid = trackId();
     const best = (appData().lapRecords || []).filter(r => !tid || window.Seasons?.trackOfRecord?.(r) === tid)
       .reduce((b, r) => (!b || r.time < b.time ? r : b), null);
     if (!best) return '';
     const img = best.carId != null ? carImg(best.carId) : null;
-    const when = recWhen(best);
-    return `<section class="lc-card lc-rec-card" data-act="recOpen" role="button" tabindex="0" aria-label="Alle Rekorde anzeigen">
-      <small class="lc-rec-label">Streckenrekord ›</small>
-      <b class="lc-rec-time">${fmt(Math.round(best.time * 1000))} s</b>
-      <div class="lc-rec-img">${img ? `<img src="${img}" alt="">` : ''}</div>
-      <small class="lc-rec-car">${esc(carName(best.carId))}</small>
-      <div class="lc-rec-line"><span class="lc-rec-who">${esc(driverName(best.driverId))}</span>${when ? ` · <span class="lc-rec-date">${when}</span>` : ''}</div>
-    </section>`;
+    return `<button class="lc-rec-chip" data-act="recOpen" aria-label="Alle Rekorde anzeigen">
+      ${img ? `<img src="${img}" alt="">` : ''}
+      <span><small>Streckenrekord ›</small><b>${fmt(Math.round(best.time * 1000))} s</b> <em>${esc(driverName(best.driverId))}</em></span>
+    </button>`;
   }
-
-
 
   /**
    * Rekord-Übersicht als Overlay in der Vorbereitung (Tristan 23.11.): alle Paarungen Fahrer × Fahrzeug dieser Strecke
