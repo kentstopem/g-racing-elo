@@ -1092,3 +1092,18 @@ html.lc-open .modal { z-index: 6000; }
   .lc-rl-time { white-space: nowrap; font-size: 20px; }
   .lc-rl-foot small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 }
+
+/* Saison › Rennen: Filter wie bei den Rekorden (Tristan 22.12.) — helle Felder auf der Seite, dunkle Kachel-Auswahl */
+.lc-filt-page {
+  --lc-bg: #0E0F12; --lc-panel: #191B20; --lc-panel-2: #23262D; --lc-line: #30343C; --lc-text: #F4F5F7; --lc-muted: #9EA3AD; --lc-accent: #00C96B;
+  font-family: 'Source Sans 3', system-ui, sans-serif; margin-bottom: 12px;
+}
+.lc-filt-page > .lc-rec-filters .lc-rec-field { background: var(--iu-white); color: var(--iu-black); border-color: var(--iu-grey); border-radius: var(--radius-btn); min-width: 170px; }
+.lc-filt-page > .lc-rec-filters .lc-rec-filter.on .lc-rec-field { border-color: var(--iu-black); background: var(--iu-accent-light); }
+.lc-filt-page > .lc-rec-filters .lc-rec-x { background: transparent; color: var(--iu-black); }
+.lc-filt-page > .lc-rec-filters .lc-rec-field::after { color: var(--text-muted); }
+.lc-filt-page .lc-pick { color: var(--lc-text); }
+@media (max-width: 560px) {
+  .lc-filt-page > .lc-rec-filters .lc-rec-filter { flex: 1 1 0; min-width: 0; }
+  .lc-filt-page > .lc-rec-filters .lc-rec-field { width: 100%; min-width: 0; max-width: none; }
+}

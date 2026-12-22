@@ -1,20 +1,49 @@
 (function(){
   const { tsForRace, showToast, escapeHtml: esc } = window.Helpers;
 
-  // Filterzustand (Fahrer-/Fahrzeug-IDs)
-  window.historyFilter = window.historyFilter || [];
-  window.carFilter     = window.carFilter || [];
+  // Filter wie bei den Rekorden (Tristan 22.12.): je ein Fahrer und/oder ein Auto, Auswahl als Kachel-Galerie
+  const filt={ driver:null, car:null, pick:null };
 
-  // Trifft ein Rennen den aktuellen Filter?
-  // Genau 1 Fahrer + 1 Fahrzeug ⇒ diese Paarung; sonst müssen alle gewählten Fahrer/Fahrzeuge dabei sein.
-  function matchesFilter(r){
-    const drvF=window.historyFilter, carF=window.carFilter;
-    if(!drvF.length&&!carF.length) return true;
-    if(drvF.length===1&&carF.length===1){
-      return r.results.some(res=>res.driverId===drvF[0]&&res.carId===carF[0]);
+  // Fahrer + Auto ⇒ genau diese Paarung; sonst nur Fahrer bzw. nur Auto
+  function matchesFilter(r, f=filt){
+    const d=f.driver, c=f.car;
+    if(d==null&&c==null) return true;
+    return r.results.some(res=>(d==null||res.driverId===d)&&(c==null||res.carId===c));
+  }
+
+  const nameOf=(set,id)=>(window.appData[set].find(x=>x.id===id)?.name)??'?';
+
+  function renderFilter(){
+    const box=document.getElementById('historyFilters'); if(!box) return;
+    const field=(which,label,cur)=>`<span class="lc-rec-filter ${cur!=null?'on':''}"><button class="lc-rec-field" data-hf-pick="${which}">${esc(cur!=null?nameOf(which==='driver'?'drivers':'cars',cur):label)}</button>${cur!=null?`<button class="lc-rec-x" data-hf-clear="${which}" aria-label="Filter entfernen">✕</button>`:''}</span>`;
+    let pick='';
+    if(filt.pick){
+      const isDrv=filt.pick==='driver', cur=isDrv?filt.driver:filt.car;
+      const races=window.appData.races;
+      const ids=[...new Set(races.flatMap(r=>r.results.map(x=>isDrv?x.driverId:x.carId)).filter(x=>x!=null))];
+      const items=ids.map(id=>[id,nameOf(isDrv?'drivers':'cars',id)]).sort((a,b)=>a[1].localeCompare(b[1],'de'));
+      const other=isDrv?{driver:null,car:filt.car}:{driver:filt.driver,car:null};
+      const tile=([id,n])=>{
+        const f=isDrv?{...other,driver:id}:{...other,car:id};
+        const mine=races.filter(r=>matchesFilter(r,f));
+        const wins=mine.filter(r=>r.results.some(x=>x.position===1&&(f.driver==null||x.driverId===f.driver)&&(f.car==null||x.carId===f.car))).length;
+        const stats=mine.length?`${mine.length} Rennen<br>${wins} Sieg${wins===1?'':'e'}`:'kein Rennen in dieser Auswahl';
+        return `<button class="lc-pick-car ${isDrv?'lc-pick-drv':''} ${cur===id?'on':''}" data-hf-set="${filt.pick}" data-hf-id="${id}" ${mine.length?'':'disabled'}>
+          ${isDrv?'':`<span class="lc-pick-img">${window.RankingUI?window.RankingUI.carImg({id},'lc-hf-img'):''}</span>`}
+          <span class="lc-pick-name">${esc(n)}</span>
+          <span class="lc-pick-stats">${stats}</span>
+        </button>`;
+      };
+      pick=`<div class="lc-pick-back lc-rec-pickback" data-hf-close="1"></div>
+        <div class="lc-pick lc-rec-pick" role="dialog" aria-label="${isDrv?'Fahrer':'Auto'} wählen">
+          <div class="lc-pick-head"><b>${isDrv?'Fahrer':'Auto'} wählen</b>
+            ${cur!=null?`<button class="lc-btn lc-ghost" data-hf-clear="${filt.pick}">${isDrv?'Alle Fahrer':'Alle Autos'}</button>`:''}
+            <button class="lc-btn lc-ghost" data-hf-close="1">Schließen</button></div>
+          <div class="lc-pick-grid ${isDrv?'lc-pick-grid-drv':''}">${items.map(tile).join('')}</div>
+        </div>`;
     }
-    const drvIds=r.results.map(x=>x.driverId), carIds=r.results.map(x=>x.carId);
-    return drvF.every(id=>drvIds.includes(id)) && carF.every(id=>carIds.includes(id));
+    box.innerHTML=`<div class="lc-rec-filters">${field('driver','Alle Fahrer',filt.driver)}${field('car','Alle Autos',filt.car)}</div>${pick}`;
+    if(filt.pick) window.RankingUI?.fillCarImgs(box);
   }
 
   // ▼ Öffentliche Funktion: Liste neu zeichnen
@@ -32,9 +61,14 @@
     const raceNumberMap=new Map();
     asc.forEach((r,idx)=>raceNumberMap.set(r.id,idx+1));
 
+    renderFilter();
+    if(!window.appData.races.some(r=>matchesFilter(r))){
+      historyContainer.innerHTML='<p style="text-align:center;color:var(--text-muted);">Keine Rennen für diese Auswahl.</p>';
+      return;
+    }
     historyContainer.innerHTML=[...window.appData.races]
       .sort((a,b)=>tsForRace(b)-tsForRace(a)) // neueste zuerst
-      .filter(matchesFilter)
+      .filter(r=>matchesFilter(r))
       .map(race=>{
           const header=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
               <div class="race-date">#${raceNumberMap.get(race.id)} · ${window.Helpers.icon('calendar')}${race.date} – ${race.time||''} – ${race.rounds} Rd.</div>
@@ -68,45 +102,20 @@
       window.RankingUI?.fillCarImgs(historyContainer);
   }
 
-  // ▼ Filter-Modal
+  // ▼ Filter: Felder + Kachel-Auswahl
   function initFilter(){
-      const filterBtn=document.getElementById('historyFilterBtn');
-      const filterModal=document.getElementById('filterModal');
-      const filterList=document.getElementById('filterDriverList');
-      const filterCarList=document.getElementById('filterCarList');
-      const filterApply=document.getElementById('filterApplyBtn');
-      const filterCancel=document.getElementById('filterCancelBtn');
-      if(!filterBtn||!filterModal) return; // falscher Screen
-
-      function openFilter(){
-          // Fahrer
-          filterList.innerHTML=[...window.appData.drivers]
-              .sort((a,b)=>a.name.localeCompare(b.name))
-              .map(d=>`<label style='display:flex;align-items:center;gap:6px;margin:4px 0;'><input type='checkbox' value='${d.id}' ${window.historyFilter.includes(d.id)?'checked':''}>${d.name}</label>`)
-              .join('');
-          // Fahrzeuge
-          if(filterCarList){
-              filterCarList.innerHTML=[...window.appData.cars]
-                  .sort((a,b)=>a.name.localeCompare(b.name))
-                  .map(c=>`<label style='display:flex;align-items:center;gap:6px;margin:4px 0;'><input type='checkbox' value='${c.id}' ${window.carFilter.includes(c.id)?'checked':''}>${c.name}</label>`)
-                  .join('');
-          }
-          filterModal.classList.remove('hidden');
-      }
-
-      function closeFilter(){ filterModal.classList.add('hidden'); }
-
-      filterBtn.addEventListener('click',openFilter);
-      filterCancel?.addEventListener('click',closeFilter);
-      filterApply?.addEventListener('click',()=>{
-          window.historyFilter=[...filterList.querySelectorAll('input:checked')].map(i=>parseInt(i.value));
-          if(filterCarList){window.carFilter=[...filterCarList.querySelectorAll('input:checked')].map(i=>parseInt(i.value));}
-          closeFilter();
-
-          const matches=window.appData.races.filter(matchesFilter).length;
-          updateHistory();
-          showToast(`${matches} Rennen gefunden`);
+      const box=document.getElementById('historyFilters'); if(!box) return;
+      box.addEventListener('click',e=>{
+          const b=e.target.closest('[data-hf-pick],[data-hf-clear],[data-hf-set],[data-hf-close]'); if(!b||b.disabled) return;
+          const d=b.dataset, before=`${filt.driver}|${filt.car}`;
+          if(d.hfClose) filt.pick=null;
+          else if(d.hfPick) filt.pick=d.hfPick;
+          else if(d.hfSet){ filt[d.hfSet]=+d.hfId; filt.pick=null; }
+          else if(d.hfClear){ filt[d.hfClear]=null; filt.pick=null; }
+          renderFilter();
+          if(`${filt.driver}|${filt.car}`!==before) updateHistory();
       });
+      renderFilter();
   }
 
   function init(){
