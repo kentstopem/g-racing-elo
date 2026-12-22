@@ -123,3 +123,15 @@ test('„Nur Training“-Fahrzeuge nur im Freien Training', () => {
   assert.equal(M.carAllowedIn(mini, null), false);
   assert.equal(M.carAllowedIn(bmw, 'race'), true);
 });
+
+test('Fahrzeug-Rangliste nach Bestzeit, ohne Zeit = Mittelfeld', () => {
+  const recs = [
+    { carId: 1, driverId: 7, time: 6.2 }, { carId: 1, driverId: 8, time: 6.0 },
+    { carId: 2, driverId: 7, time: 5.9 }, { carId: 3, driverId: 9, time: 6.4 }, { carId: 4, time: 0 }
+  ];
+  const r = M.carTimeRanking(recs);
+  assert.deepEqual(plain([...r.entries()]), [[2, { pos: 1, time: 5.9, driverId: 7 }], [1, { pos: 2, time: 6.0, driverId: 8 }], [3, { pos: 3, time: 6.4, driverId: 9 }]]);
+  assert.equal(M.carStrength(r, 1), 2);
+  assert.equal(M.carStrength(r, 99), 2);
+  assert.equal(M.carStrength(new Map(), 5), 1);
+});

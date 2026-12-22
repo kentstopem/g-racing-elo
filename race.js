@@ -581,10 +581,9 @@
     const rankVal=rank===-1?Number.POSITIVE_INFINITY:rank;
     return [rankVal, -d.races, -d.elo, d.name];
   }
-  // Matching: Fahrzeuge werden ab dem ersten Rennen nach ihren G!RP-Punkten eingestuft.
-  function strengthKeyCar(c){
-    const rank=nowList('cars').filter(x=>window.Elo.isActive(x)).sort((a,b)=>b.elo-a.elo).findIndex(x=>x.id===c.id);
-    const rankVal=rank===-1?Number.POSITIVE_INFINITY:rank;
+  // Matching (Tristan 22.12.): Fahrzeuge nach ihrer Bestzeit der laufenden Saison, ohne Zeit = Mittelfeld.
+  function strengthKeyCar(c,ranking=window.nowCarRanking?.()||new Map()){
+    const rankVal=window.MasterData.carStrength(ranking,c.id);
     return [ -rankVal, c.races, c.elo, c.name]; // sort ascending later => weakest first
   }
 
@@ -601,7 +600,8 @@
       return 0;
     }
     const driversSorted=[...drvs].sort((a,b)=>cmpArrays(strengthKeyDriver(a),strengthKeyDriver(b)));
-    const carsSorted=[...cars].sort((a,b)=>cmpArrays(strengthKeyCar(a),strengthKeyCar(b)));
+    const carRanking=window.nowCarRanking?.()||new Map();
+    const carsSorted=[...cars].sort((a,b)=>cmpArrays(strengthKeyCar(a,carRanking),strengthKeyCar(b,carRanking)));
     if(setupDone){
       const cb=setupDone; setupDone=null;
       setupModal.classList.add('hidden');

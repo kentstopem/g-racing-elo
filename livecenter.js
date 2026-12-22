@@ -392,6 +392,7 @@
     const dAll = drivers(Object.values(cfg.assign).map(a => a?.driverId)), cAll = cars(Object.values(cfg.assign).map(a => a?.carId));
     const t = track();
     const entries = entriesFromCfg();
+    const carRank = window.nowCarRanking?.() || new Map();   // Fahrzeug-Platz nach Bestzeit der laufenden Saison
     const usedD = Object.values(cfg.assign).map(a => a?.driverId).filter(Boolean);
     const rows = MD.CONTROLLERS.map(c => {
       const a = cfg.assign[c.n] || {};
@@ -405,8 +406,8 @@
           <button class="lc-tile-car" data-act="carPick" data-ctrl="${c.n}" aria-label="Fahrzeug wählen" ${can ? '' : 'disabled'}>${a.carId != null ? (img ? `<img src="${img}" alt="">` : `<span>${esc(carName(a.carId))}</span>`) : '<span>Fahrzeug wählen</span>'}</button>
           <button class="lc-tile-arrow" data-act="carStep" data-ctrl="${c.n}" data-dir="1" aria-label="Nächstes Auto" ${can ? '' : 'disabled'}>›</button>
         </div>
-        <div class="lc-tile-name">${a.carId != null ? esc(carName(a.carId)) : '&nbsp;'}</div>
-        <button class="lc-tile-driver ${a.driverId != null ? 'on' : ''}" data-act="drvPick" data-ctrl="${c.n}" aria-label="Fahrer wählen" ${can ? '' : 'disabled'}>${a.driverId != null ? esc(driverName(a.driverId)) : '– Fahrer –'}</button>
+        <div class="lc-tile-name lc-tile-carline">${a.carId != null ? carLabelHtml(a.carId, carRank) : '&nbsp;'}</div>
+        <button class="lc-tile-driver ${a.driverId != null ? 'on' : ''}" data-act="drvPick" data-ctrl="${c.n}" aria-label="Fahrer wählen" ${can ? '' : 'disabled'}>${a.driverId != null ? drvLabelHtml(a.driverId) : '– Fahrer –'}</button>
       </div>`;
     }).join('');
     const incomplete = MD.CONTROLLERS.filter(c => { const a = cfg.assign[c.n] || {}; return !!a.driverId !== !!a.carId; });
@@ -543,6 +544,27 @@
       if (session && menuCtrl !== ctrl) return;
       refreshTune();
     });
+  }
+
+  /** Fahrerfeld in der Zuweisung: „[Platz] Name (G!RP)“ aus der laufenden Saison (Tristan 22.12.).
+   *  Platz wie in der G!RP-Wertung (aktive Fahrer ab dem dort eingestellten Rennfilter); ohne Platz nur Name (G!RP). */
+  function seasonRankOf (driverId) {
+    const list = appData().nowDrivers || appData().drivers || [];
+    let min = window.Elo?.MIN_RACES_FOR_RANK || 1;
+    try { const v = parseInt(localStorage.getItem('rankingMinRaces')); if (v > 0) min = v; } catch (e) {}
+    const pool = list.filter(x => window.Elo?.isActive?.(x) !== false && x.races >= min).sort((a, b) => b.elo - a.elo);
+    const i = pool.findIndex(x => x.id === driverId);
+    const me = list.find(x => x.id === driverId);
+    return { pos: i >= 0 ? i + 1 : null, elo: me ? Math.round(me.elo ?? 1000) : null };
+  }
+  /** Fahrzeugzeile: „[Platz] Name (Bestzeit)“ – Platz nach Bestzeit der laufenden Saison (Tristan 22.12.) */
+  function carLabelHtml (carId, ranking) {
+    const hit = ranking?.get(carId);
+    return `${hit ? `<span class="lc-drv-pos">[${hit.pos}]</span>` : ''}<span class="lc-drv-name">${esc(carName(carId))}</span>${hit ? `<span class="lc-drv-elo">(${fmt(Math.round(hit.time * 1000))} s)</span>` : ''}`;
+  }
+  function drvLabelHtml (driverId) {
+    const { pos, elo } = seasonRankOf(driverId);
+    return `${pos ? `<span class="lc-drv-pos">[${pos}]</span>` : ''}<span class="lc-drv-name">${esc(driverName(driverId))}</span>${elo != null ? `<span class="lc-drv-elo">(${elo})</span>` : ''}`;
   }
 
   /** Vorbereitung: gewähltes Auto ansagen (Tristan 28.11.), nur bei eingeschaltetem Ton */

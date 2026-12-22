@@ -1032,3 +1032,12 @@ html.lc-open .modal { z-index: 6000; }
 /* Feste Breiten rechts, damit die Farbblöcke in allen Zeilen gleich lang sind (Tristan 20.12.) */
 .lc-pen-row .lc-pen-lap { width: 80px; min-width: 0; }
 .lc-pen-row .lc-pen-gap { width: 86px; min-width: 0; white-space: nowrap; }
+/* Zuweisung: „[Platz] Name (G!RP)“ – Name kürzt sich, Platz und Punkte bleiben sichtbar (Tristan 22.12.) */
+.lc-tile-driver.on { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.lc-drv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-drv-pos, .lc-drv-elo { flex: 0 0 auto; color: var(--lc-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Fahrzeugzeile in der Zuweisung: einzeilig wie das Fahrerfeld (Tristan 22.12.) */
+.lc-tile-name.lc-tile-carline { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 0; -webkit-line-clamp: unset; }
+.lc-tile-carline .lc-drv-pos, .lc-tile-carline .lc-drv-elo { font-size: .9em; }
+.lc-tile-carline .lc-drv-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; }
+.lc-tile-name.lc-tile-carline { min-height: 2.4em; }

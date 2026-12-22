@@ -4,7 +4,7 @@
 //   APP_BUILD   = Commits seit dem Commit, der APP_VERSION_BASE zuletzt geändert hat (3.3.0, 3.3.1, …)
 //   APP_RELEASE = Anzahl aller Commits in main – nur intern fürs Auto-Update (steigt immer weiter)
 // Lokal bleiben beide null → „dev“.
-window.APP_VERSION_BASE = '3.3';
+window.APP_VERSION_BASE = '3.4';
 window.APP_RELEASE = null;
 window.APP_BUILD = null;
 window.APP_VERSION = `${window.APP_VERSION_BASE}.${window.APP_BUILD ?? 'dev'}`;

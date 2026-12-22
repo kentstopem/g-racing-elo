@@ -223,10 +223,35 @@
   /** Darf das Fahrzeug in diesem Modus fahren? „Nur Training“-Fahrzeuge nicht in Quali und Rennen (mode fehlt = Rennen) */
   const carAllowedIn = (car, mode) => mode === 'practice' || !car?.practiceOnly;
 
+  /**
+   * Fahrzeug-Rangliste nach Bestzeit (Tristan 22.12.): schnellste Runde je Fahrzeug unter den Rekorden
+   * (vorher auf die Strecke der laufenden Saison gefiltert). Rückgabe Map carId → { pos, time, driverId }.
+   */
+  function carTimeRanking (records) {
+    const best = new Map();
+    for (const r of records || []) {
+      if (r?.carId == null || !(r.time > 0)) continue;
+      const b = best.get(r.carId);
+      if (!b || r.time < b.time) best.set(r.carId, r);
+    }
+    const out = new Map();
+    [...best.values()].sort((a, b) => a.time - b.time).forEach((r, i) => out.set(r.carId, { pos: i + 1, time: r.time, driverId: r.driverId }));
+    return out;
+  }
+  /**
+   * Stärke-Rang fürs Paaren (kleiner = stärker). Ohne Bestzeit gilt ein Fahrzeug als Mittelfeld,
+   * wie früher „ohne Rennen = 1000“.
+   */
+  function carStrength (ranking, carId) {
+    const hit = ranking.get(carId);
+    if (hit) return hit.pos;
+    return ranking.size ? (ranking.size + 1) / 2 : 1;
+  }
+
   window.MasterData = {
     CONTROLLERS, controller, MAX_LEVEL, clampLevel, levelToPct,
     RACE_DEFAULTS, TRACK_DEFAULTS, raceSettings, trackSetup,
     fuelPerLap, lapsPerTank, raceFuelPlan, isValidLap, suggestControllers, carTotals, driverTotals, raceCarLaps,
-    parseLapTime, formatLapTime, carNumber, carAssetSrc, carAllowedIn
+    parseLapTime, formatLapTime, carNumber, carAssetSrc, carAllowedIn, carTimeRanking, carStrength
   };
 })();

@@ -354,6 +354,13 @@ function recordsInView() {
     return trackId ? recs.filter(r => window.Seasons.trackOfRecord(r) === trackId) : recs;
 }
 window.recordsInView = recordsInView;
+// Fahrzeug-Rangliste der laufenden Saison nach Bestzeit (Strecke der aktuellen Saison), unabhängig von der Saison-Auswahl
+function nowCarRanking() {
+    const S = window.Seasons, trackId = S.current()?.trackId ?? null;
+    const recs = (appData.lapRecords || []).filter(r => !trackId || S.trackOfRecord(r) === trackId);
+    return window.MasterData.carTimeRanking(recs);
+}
+window.nowCarRanking = nowCarRanking;
 
 function renderSeasonSelect() {
     const sel = document.getElementById('seasonSelect');
