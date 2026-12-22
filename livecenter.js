@@ -915,15 +915,50 @@
         <div class="lc-rl-foot"><b class="lc-rl-time">${fmt(Math.round(r.time * 1000))} s</b><small>${filtered ? `Gesamt ${overall.get(r)}. · ` : ''}${recWhen(r)}</small></div>
       </div>`;
     };
-    // Auswahl nur mit Fahrern bzw. Autos, die auf dieser Strecke einen Rekord haben
-    const uniq = (ids, name) => [...new Set(ids.filter(x => x != null).map(String))].map(id => [id, name(isNaN(+id) ? id : +id)]).sort((a, b) => a[1].localeCompare(b[1], 'de'));
-    const sel = (which, label, opts, cur) => `<span class="lc-rec-filter ${cur ? 'on' : ''}"><select data-recf="${which}" aria-label="${label}">
-        <option value="">${label}</option>${opts.map(([id, n]) => `<option value="${esc(id)}" ${cur === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>${cur ? `<button data-act="${act}" data-clear="${which}" aria-label="Filter entfernen">✕</button>` : ''}</span>`;
-    const filters = `<div class="lc-rec-filters">${sel('driver', 'Alle Fahrer', uniq(all.map(r => r.driverId), driverName), fd)}${sel('car', 'Alle Autos', uniq(all.map(r => r.carId), carName), fc)}</div>`;
+    // Auswahl wie bei der Regler-Zuweisung (Kachel-Galerie), nur mit Fahrern bzw. Autos, die auf dieser Strecke einen Rekord haben
+    const idOf = v => (isNaN(+v) ? v : +v);
+    const uniq = (ids, name) => [...new Set(ids.filter(x => x != null).map(String))].map(id => [id, name(idOf(id))]).sort((a, b) => a[1].localeCompare(b[1], 'de'));
+    const field = (which, label, cur, name) => `<span class="lc-rec-filter ${cur ? 'on' : ''}"><button class="lc-rec-field" data-act="${act}" data-pick="${which}">${esc(cur ? name(idOf(cur)) : label)}</button>${cur ? `<button class="lc-rec-x" data-act="${act}" data-clear="${which}" aria-label="Filter entfernen">✕</button>` : ''}</span>`;
+    const filters = `<div class="lc-rec-filters">${field('driver', 'Alle Fahrer', fd, driverName)}${field('car', 'Alle Autos', fc, carName)}</div>`;
+    let pick = '';
+    if (filt.pick === 'driver' || filt.pick === 'car') {
+      const isDrv = filt.pick === 'driver', cur = isDrv ? fd : fc;
+      // Bestzeit und Anzahl Rekorde je Fahrer/Auto (bei gewähltem Auto bzw. Fahrer nur passende)
+      const pool = all.filter(r => isDrv ? (!fc || String(r.carId) === fc) : (!fd || String(r.driverId) === fd));
+      const items = uniq(all.map(r => isDrv ? r.driverId : r.carId), isDrv ? driverName : carName);
+      const tile = ([id, n]) => {
+        const mine = pool.filter(r => String(isDrv ? r.driverId : r.carId) === id);
+        const bt = mine.reduce((m, r) => (m == null || r.time < m ? r.time : m), null);
+        const stats = mine.length ? `Bestzeit ${fmt(Math.round(bt * 1000))} s<br>${mine.length} Rekord${mine.length === 1 ? '' : 'e'}` : 'kein Rekord in dieser Auswahl';
+        const img = !isDrv ? carImg(idOf(id)) : null;
+        return `<button class="lc-pick-car ${isDrv ? 'lc-pick-drv' : ''} ${cur === id ? 'on' : ''}" data-act="${act}" data-set="${filt.pick}" data-id="${esc(id)}" ${mine.length ? '' : 'disabled'}>
+          ${isDrv ? '' : `<span class="lc-pick-img">${img ? `<img src="${img}" alt="">` : ''}</span>`}
+          <span class="lc-pick-name">${esc(n)}</span>
+          <span class="lc-pick-stats">${stats}</span>
+        </button>`;
+      };
+      pick = `<div class="lc-pick-back lc-rec-pickback" data-act="${act}" data-pickclose="1"></div>
+        <div class="lc-pick lc-rec-pick" role="dialog" aria-label="${isDrv ? 'Fahrer' : 'Auto'} wählen">
+          <div class="lc-pick-head"><b>${isDrv ? 'Fahrer' : 'Auto'} wählen</b>
+            ${cur ? `<button class="lc-btn lc-ghost" data-act="${act}" data-clear="${filt.pick}">${isDrv ? 'Alle Fahrer' : 'Alle Autos'}</button>` : ''}
+            <button class="lc-btn lc-ghost" data-act="${act}" data-pickclose="1">Schließen</button></div>
+          <div class="lc-pick-grid ${isDrv ? 'lc-pick-grid-drv' : ''}">${items.map(tile).join('')}</div>
+        </div>`;
+    }
     return {
       seg: `<div class="lc-seg lc-seg-sm lc-rec-kind" role="tablist">${[['all', 'Alle'], ['driver', 'Fahrer'], ['car', 'Fahrzeuge']].map(([k, l]) => `<button role="tab" data-act="${act}" data-k="${k}" class="${kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>${filters}`,
-      grid: `<div class="lc-rl-grid">${list.length ? list.map(tile).join('') : `<p class="lc-note">${filtered ? 'Keine Rekorde für diese Auswahl.' : 'Noch keine Rekorde auf dieser Strecke.'}</p>`}</div>`
+      grid: `<div class="lc-rl-grid">${list.length ? list.map(tile).join('') : `<p class="lc-note">${filtered ? 'Keine Rekorde für diese Auswahl.' : 'Noch keine Rekorde auf dieser Strecke.'}</p>`}</div>${pick}`
     };
+  }
+  /** Klick auf Schalter/Filter der Rekord-Übersicht: ändert kind/filt; gibt das neue kind zurück */
+  function recordsAction (b, kind, filt) {
+    const d = b.dataset;
+    if (d.pickclose) filt.pick = null;
+    else if (d.pick) filt.pick = d.pick;
+    else if (d.set) { filt[d.set] = d.id; filt.pick = null; }
+    else if (d.clear) { filt[d.clear] = ''; filt.pick = null; }
+    else if (d.k) { kind = d.k; filt.driver = ''; filt.car = ''; filt.pick = null; }
+    return kind;
   }
   function recordsHtml () {
     const tid = trackId();
@@ -1905,7 +1940,7 @@
       case 'carPickClose': case 'pickClose': carPick = null; drvPick = null; renderSetup(); break;
       case 'recOpen': recView = true; carPick = null; drvPick = null; renderSetup(); break;
       case 'recClose': recView = false; renderSetup(); break;
-      case 'recKind': if (b.dataset.clear) recFilt[b.dataset.clear] = ''; else { recKind = b.dataset.k; recFilt = {}; } renderSetup(); break;
+      case 'recKind': recKind = recordsAction(b, recKind, recFilt); renderSetup(); break;
       case 'drvPick': drvPick = ctrl; carPick = null; renderSetup(); break;
       case 'drvSet': drvPick = null; assignSlot(ctrl, 'driverId', b.dataset.driver === '' ? null : (isNaN(+b.dataset.driver) ? b.dataset.driver : +b.dataset.driver)); break;
       case 'carSet': {
@@ -2101,8 +2136,6 @@
   }
 
   function onChange (e) {
-    const rf = e.target.closest('select[data-recf]');
-    if (rf && recView) { recFilt[rf.dataset.recf] = rf.value; renderSetup(); return; }
     if (session && !canEdit()) return;
     const add = e.target.closest('select[data-add]');
     if (add && addPanel) {
@@ -2163,5 +2196,5 @@
     }
   }
 
-  window.Livecenter = { open, close, openDetails, recordsView, onClose: null, get session () { return session; } };
+  window.Livecenter = { open, close, openDetails, recordsView, recordsAction, onClose: null, get session () { return session; } };
 })();

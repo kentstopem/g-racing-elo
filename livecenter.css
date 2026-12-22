@@ -1061,15 +1061,21 @@ html.lc-open .modal { z-index: 6000; }
 .lc-setup-top .lc-rec-chip { margin-left: 12px; }
 @media (max-width: 760px) { .lc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lc-tile-tune { grid-template-columns: 1fr; } .lc-setup-top .lc-rec-chip { margin-left: 0; } }
 
-/* Rekorde: Filter nach Fahrer und Auto (Tristan 22.12.) */
+/* Rekorde: Filter nach Fahrer und Auto (Tristan 22.12.), Auswahl als Kachel-Galerie wie bei der Regler-Zuweisung */
 .lc-rec-filters { display: flex; gap: 8px; flex-wrap: wrap; }
 .lc-rec-filter { position: relative; display: inline-flex; align-items: center; }
-.lc-rec-filter select { appearance: none; -webkit-appearance: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--lc-text); background: var(--lc-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center; border: 1px solid var(--lc-line); border-radius: 8px; min-height: 40px; padding: 0 28px 0 12px; max-width: 220px; text-overflow: ellipsis; cursor: pointer; }
-.lc-rec-filter.on select { border-color: var(--lc-text); padding-right: 40px; background-image: none; }
-.lc-rec-filter button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border: 0; border-radius: 6px; background: var(--lc-panel-2, #333); color: var(--lc-text); font-size: 13px; cursor: pointer; }
+.lc-rec-field { font: inherit; font-size: 14px; font-weight: 600; color: var(--lc-text); background: var(--lc-bg); border: 1px solid var(--lc-line); border-radius: 8px; min-height: 40px; padding: 0 30px 0 12px; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; text-align: left; }
+.lc-rec-field::after { content: '›'; position: absolute; right: 12px; top: 50%; transform: translateY(-52%); color: var(--lc-muted); font-size: 18px; }
+.lc-rec-filter.on .lc-rec-field { border-color: var(--lc-text); padding-right: 42px; }
+.lc-rec-filter.on .lc-rec-field::after { content: none; }
+.lc-rec-x { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border: 0; border-radius: 6px; background: var(--lc-panel-2); color: var(--lc-text); font-size: 13px; cursor: pointer; }
+.lc-rec-pickback { z-index: 50; }
+.lc-rec-pick { z-index: 51; --cc: var(--lc-line); }
+.lc-rec-pick .lc-pick-head { background: var(--lc-panel); }
 @media (max-width: 820px) {
   .lc-recs .lc-pick-head { flex-wrap: wrap; }
   .lc-rec-filters { order: 3; flex: 1 1 100%; }
   .lc-rec-filter { flex: 1 1 0; min-width: 0; }
-  .lc-rec-filter select { width: 100%; max-width: none; }
+  .lc-rec-field { width: 100%; max-width: none; }
+  .lc-rec-pick .lc-pick-head { flex-wrap: nowrap; }
 }

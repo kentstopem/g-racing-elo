@@ -81,15 +81,10 @@
   function init(){
     viewDiv?.addEventListener('click',e=>{
       const seg=e.target.closest('[data-act=pageRecKind]');
-      if(seg){ if(seg.dataset.clear) filt[seg.dataset.clear]=''; else { currentMode=seg.dataset.k; filt={}; } renderView(); return; }
-      if(e.target.closest('select')) return;
+      if(seg){ currentMode=window.Livecenter.recordsAction(seg,currentMode,filt); renderView(); return; }
       const tile=e.target.closest('.lc-rl-slot'); if(!tile) return;
       if(currentMode==='car'&&!filt.driver&&!filt.car) window.openEloModal?.('car',idOf(tile.dataset.car));
       else window.openEloModal?.('driver',idOf(tile.dataset.driver));
-    });
-    viewDiv?.addEventListener('change',e=>{
-      const f=e.target.closest('select[data-recf]'); if(!f) return;
-      filt[f.dataset.recf]=f.value; renderView();
     });
     // Fahrzeugbilder laden nach und nach → Ansicht neu zeichnen
     let raf=0;
