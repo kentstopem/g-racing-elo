@@ -700,35 +700,14 @@
           <div class="form-group"><label for="rsOpts">Zeitstrafen zur Auswahl (Sekunden)</label><input id="rsOpts" name="opts" value="${s.penaltyOptionsSec.map(v => fmtNum(v, 1)).join('; ')}" placeholder="2; 5; 7; 10"></div>
         </div>
         </details>
-        <details class="bal-details rs-sec" data-rssec="grp">
-        <summary class="setup-h">G!RP-Wertung</summary>
-        <div class="race-meta-grid" style="grid-template-columns:1fr 1fr;">
-          <div class="form-group"><label for="rsBaseK">K-Faktor (maximal)</label><input id="rsBaseK" name="baseK" type="number" min="1" max="200" step="1" inputmode="numeric" value="${s.baseK}"><small class="muted">So viel kann ein Rennen höchstens bewegen, wenn es die Basis-Rundenzahl und die Basis-Fahrerzahl erreicht. Weniger Runden oder Fahrer verringern ihn, im Extremfall (20 Runden, 2 Fahrer) auf ein Viertel.</small></div>
-          <div class="form-group"><label for="rsBaseRounds">Basis-Rundenzahl</label><input id="rsBaseRounds" name="baseRounds" type="number" min="21" max="500" step="1" inputmode="numeric" value="${s.baseRounds}"><small class="muted">Ab so vielen Runden zählt ein Rennen voll. 20 Runden oder weniger zählen halb, dazwischen steigt es gleichmäßig.</small></div>
-          <div class="form-group"><label for="rsBaseDrivers">Basis-Fahrerzahl</label><input id="rsBaseDrivers" name="baseDrivers" type="number" min="3" max="20" step="1" inputmode="numeric" value="${s.baseDrivers}"><small class="muted">Ab so vielen Fahrern zählt ein Rennen voll. 2 Fahrer zählen halb, dazwischen steigt es gleichmäßig.</small></div>
-        </div>
-        <p class="muted edit-note">Alle drei Werte gelten nur für neue Rennen. Gewertete Rennen behalten ihre Werte, auch bei der Neuberechnung.</p>
-        </details>
-        <div class="edit-foot rs-foot"><button type="button" class="btn" id="rsReset">Standardwerte</button><span style="flex:1"></span><span class="muted edit-note" id="rsSaved">Änderungen werden sofort gespeichert</span></div>
-      </form>
-      <details class="bal-details" id="balDetails" data-rssec="balance">
-        <summary class="setup-h">Balancing prüfen</summary>
-        <p class="muted edit-note" style="margin:-4px 0 12px;">Rechnet mit den Werten oben (auch ungespeichert) und der Referenzzeit der aktuellen Strecke. Nur zum Ausprobieren, wird nicht gespeichert.</p>
-        <div class="race-meta-grid" style="grid-template-columns:1fr 1fr;">
-          <div class="form-group"><label for="balLaps">Renndistanz (Runden)</label><input id="balLaps" type="number" min="1" max="500" value="70"></div>
-          <div class="form-group"><label for="balPit">Zeitverlust je Boxenstopp ohne Tanken (s)</label><input id="balPit" inputmode="decimal" value="4"></div>
-        </div>
-        <div class="live-table-wrap"><table class="live-table bal-table" id="balTable"></table></div>
-        <p class="muted edit-note" id="balNote"></p>
-      </details>
-      <details class="bal-details" id="voiceDetails" data-rssec="voice">
+      <details class="bal-details rs-sec" id="voiceDetails" data-rssec="voice">
         <summary class="setup-h">Sprachausgabe</summary>
         <div class="form-group"><label for="voiceSel">Stimme (gilt für alle Geräte)</label>
           <select id="voiceSel">${Object.values(window.Voice?.VOICES || {}).map(v => `<option value="${v.key}" ${s.voice === v.key ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select>
         </div>
         <div class="race-meta-grid" style="grid-template-columns:1fr 1fr;">
-          <div class="form-group"><label for="voiceTail">Stille am Ende (ms)</label><input id="voiceTail" type="number" min="0" max="1000" step="10" inputmode="numeric" value="${s.voiceTailMs}"><small class="muted">So viel Pause bleibt hinter jedem Teil, z. B. zwischen Name und Satz</small></div>
-          <div class="form-group"><label for="voiceGap">Längste Pause im Satz (ms)</label><input id="voiceGap" type="number" min="0" max="2000" step="10" inputmode="numeric" value="${s.voiceGapMs}"><small class="muted">Längere Pausen, z. B. zwischen zwei Sätzen, werden darauf gekürzt. 0 = nicht kürzen</small></div>
+          <div class="form-group"><label for="voiceTail">Stille am Ende (ms)</label><input id="voiceTail" type="number" min="0" max="1000" step="1" inputmode="numeric" value="${s.voiceTailMs}"><small class="muted">So viel Pause bleibt hinter jedem Teil, z. B. zwischen Name und Satz</small></div>
+          <div class="form-group"><label for="voiceGap">Längste Pause im Satz (ms)</label><input id="voiceGap" type="number" min="0" max="2000" step="1" inputmode="numeric" value="${s.voiceGapMs}"><small class="muted">Längere Pausen, z. B. zwischen zwei Sätzen, werden darauf gekürzt. 0 = nicht kürzen</small></div>
           <div class="form-group" style="grid-column:1/-1"><label class="check-label"><input type="checkbox" id="voiceQueue" ${s.voiceQueue !== false ? 'checked' : ''}> Ansagen einreihen statt abschneiden</label><small class="muted">An: Ansagen kommen nacheinander (höchstens 4, die 5. schneidet ab). Aus: Neue Ansagen schneiden ab, Unwichtigeres entfällt. Countdown und rote Flagge unterbrechen immer.</small></div>
           <div class="form-group"><label for="countDelay">Countdown-Ansage verschieben (ms, nur dieses Gerät)</label><input id="countDelay" type="number" min="-800" max="1500" step="50" value="${window.Voice?.countDelay?.() ?? 0}"><small class="muted">Plus = später, Minus = früher. Mac: ca. 800</small></div>
         </div>
@@ -746,7 +725,28 @@
           <select id="phraseCar"><option value="">ohne Fahrzeug</option>${(window.appData.cars || []).filter(c => !c.archived).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de', { numeric: true })).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select>
         </div>
         <div id="phraseList" class="muted">Wird geladen …</div>
-      </details>`;
+      </details>
+        <details class="bal-details rs-sec" data-rssec="grp">
+        <summary class="setup-h">G!RP-Wertung</summary>
+        <div class="race-meta-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="form-group"><label for="rsBaseK">K-Faktor (maximal)</label><input id="rsBaseK" name="baseK" type="number" min="1" max="200" step="1" inputmode="numeric" value="${s.baseK}"><small class="muted">So viel kann ein Rennen höchstens bewegen, wenn es die Basis-Rundenzahl und die Basis-Fahrerzahl erreicht. Weniger Runden oder Fahrer verringern ihn, im Extremfall (20 Runden, 2 Fahrer) auf ein Viertel.</small></div>
+          <div class="form-group"><label for="rsBaseRounds">Basis-Rundenzahl</label><input id="rsBaseRounds" name="baseRounds" type="number" min="21" max="500" step="1" inputmode="numeric" value="${s.baseRounds}"><small class="muted">Ab so vielen Runden zählt ein Rennen voll. 20 Runden oder weniger zählen halb, dazwischen steigt es gleichmäßig.</small></div>
+          <div class="form-group"><label for="rsBaseDrivers">Basis-Fahrerzahl</label><input id="rsBaseDrivers" name="baseDrivers" type="number" min="3" max="20" step="1" inputmode="numeric" value="${s.baseDrivers}"><small class="muted">Ab so vielen Fahrern zählt ein Rennen voll. 2 Fahrer zählen halb, dazwischen steigt es gleichmäßig.</small></div>
+        </div>
+        <p class="muted edit-note">Alle drei Werte gelten nur für neue Rennen. Gewertete Rennen behalten ihre Werte, auch bei der Neuberechnung.</p>
+        </details>
+      <details class="bal-details rs-sec" id="balDetails" data-rssec="balance">
+        <summary class="setup-h">Balancing prüfen</summary>
+        <p class="muted edit-note" style="margin:-4px 0 12px;">Rechnet mit den Werten oben (auch ungespeichert) und der Referenzzeit der aktuellen Strecke. Nur zum Ausprobieren, wird nicht gespeichert.</p>
+        <div class="race-meta-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="form-group"><label for="balLaps">Renndistanz (Runden)</label><input id="balLaps" type="number" min="1" max="500" value="70"></div>
+          <div class="form-group"><label for="balPit">Zeitverlust je Boxenstopp ohne Tanken (s)</label><input id="balPit" inputmode="decimal" value="4"></div>
+        </div>
+        <div class="live-table-wrap"><table class="live-table bal-table" id="balTable"></table></div>
+        <p class="muted edit-note" id="balNote"></p>
+      </details>
+        <div class="edit-foot rs-foot"><button type="button" class="btn" id="rsReset">Standardwerte</button><span style="flex:1"></span><span class="muted edit-note" id="rsSaved">Änderungen werden sofort gespeichert</span></div>
+      </form>`;
     const form = el.querySelector('#raceSettingsForm');
     // Abschnitte einklappbar: offen/zu bleibt beim Neuzeichnen (Sync) und auf diesem Gerät gemerkt
     el.querySelectorAll('details[data-rssec]').forEach(d => {
@@ -874,7 +874,9 @@
     form.addEventListener('change', () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); });
     form.onsubmit = e => { e.preventDefault(); clearTimeout(saveTimer); saveNow(); };   // Enter auf der Tastatur
     function saveNow () {
-      if (!form.checkValidity()) { form.reportValidity(); return; }
+      // Nur die Renneinstellungen selbst prüfen (Felder mit name); Sprachausgabe und Balancing stehen im selben Formular, speichern aber eigenständig
+      const bad = [...form.elements].find(x => x.name && !x.checkValidity());
+      if (bad) { bad.reportValidity(); return; }
       const opts = form.opts.value.split(/[;\s]+/).map(parseNum).filter(v => v > 0);
       const fields = M.raceSettings({
         fullTankLaps: parseNum(form.tank.value),
