@@ -248,7 +248,30 @@
     return ranking.size ? (ranking.size + 1) / 2 : 1;
   }
 
+  /**
+   * Nachzügler (Tristan 23.12.): Fahrer kommt nach der Auslosung dazu. Die bestehenden Paarungen bleiben;
+   * gesucht ist ein freies Auto, das in die Lücke zwischen den Autos seiner Nachbarn in der Fahrer-Rangliste passt
+   * (stärkster Fahrer ↔ langsamstes Auto). Stärke: kleiner = stärker/schneller.
+   * pairs: [{ d: Fahrerstärke, s: Autostärke }], d: Stärke des Neuen, free: [{ id, s }]
+   * Liefert { carId, inGap, off } – off = Abstand in Rangplätzen zur Lücke (0 = passt). Ohne freies Auto null.
+   */
+  function suggestLateCar (pairs = [], d, free = []) {
+    if (!free.length) return null;
+    const stronger = pairs.filter(p => p.d < d), weaker = pairs.filter(p => p.d >= d);
+    // Nachbar-Fahrer: der schwächste der Stärkeren und der stärkste der Schwächeren
+    const up = stronger.sort((a, b) => b.d - a.d)[0], down = weaker.sort((a, b) => a.d - b.d)[0];
+    let hi = up ? up.s : Infinity, lo = down ? down.s : -Infinity;   // Auto muss schneller als „up“, langsamer als „down“ sein
+    if (lo > hi) [lo, hi] = [hi, lo];                                 // von Hand umgestellte Paarungen
+    const target = isFinite(lo) && isFinite(hi) ? (lo + hi) / 2 : isFinite(hi) ? hi : isFinite(lo) ? lo : 0;
+    const dist = c => (c.s > lo && c.s < hi) ? 0 : c.s <= lo ? lo - c.s : c.s - hi;
+    const best = [...free].sort((a, b) =>
+      dist(a) - dist(b) || Math.abs(a.s - target) - Math.abs(b.s - target) || b.s - a.s)[0];   // Gleichstand: langsameres Auto
+    const off = dist(best);
+    return { carId: best.id, inGap: off === 0, off };
+  }
+
   window.MasterData = {
+    suggestLateCar,
     CONTROLLERS, controller, MAX_LEVEL, clampLevel, levelToPct,
     RACE_DEFAULTS, TRACK_DEFAULTS, raceSettings, trackSetup,
     fuelPerLap, lapsPerTank, raceFuelPlan, isValidLap, suggestControllers, carTotals, driverTotals, raceCarLaps,

@@ -1111,3 +1111,5 @@ html.lc-open .modal { z-index: 6000; }
 /* „Gesamt N.“ und Datum: Umbruch nur dazwischen (Tristan 22.12.) */
 .lc-rl-foot small { display: inline-flex; flex-wrap: wrap; column-gap: 10px; }
 .lc-rl-foot small > span { white-space: nowrap; }
+.lc-note.lc-add-sug { color: var(--lc-accent); margin: 4px 0 8px; }
+.lc-pick-owner.lc-pick-sug { background: var(--lc-accent); color: #001; }

@@ -1803,7 +1803,7 @@
 
     // Training: Fahrer auf einem freien Regler dazunehmen
     const freeCtrls = MD.CONTROLLERS.map(x => x.n).filter(n => !session.cars.has(n));
-    if (addPanel && (session.mode !== 'practice' || phase === 'finished' || !freeCtrls.length)) addPanel = null;
+    if (addPanel && (session.mode === 'race' || phase === 'finished' || !freeCtrls.length)) addPanel = null;
     if (addPanel && !freeCtrls.includes(addPanel.ctrl)) addPanel.ctrl = freeCtrls[0];
     const addHtml = !addPanel || !canEdit() ? '' : (() => {
       const onD = [...session.cars.values()].map(c => c.driverId), onC = [...session.cars.values()].map(c => c.carId);
@@ -1814,12 +1814,47 @@
         <div class="lc-menu-label">Regler</div>
         <div class="lc-menu-btns lc-add-ctrls">${freeCtrls.map(n => `<button class="lc-btn ${n === addPanel.ctrl ? 'on' : ''}" data-act="addCtrl" data-ctrl="${n}" style="${ctrlStyle(n)}"><span class="lc-swatch"></span>${MD.controller(n).name}</button>`).join('')}</div>
         <div class="lc-menu-label">Fahrer</div>
-        <select class="lc-menu-sel" data-add="driverId"><option value="">– Fahrer wählen –</option>${dOpts.map(d => `<option value="${d.id}" ${d.id === addPanel.driverId ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>
+        <button class="lc-menu-car" data-act="addPickDrv"><span class="lc-menu-car-name">${addPanel.driverId != null ? esc(driverName(addPanel.driverId)) : '– Fahrer wählen –'}</span><span class="lc-menu-car-go">Wählen</span></button>
         <div class="lc-menu-label">Fahrzeug</div>
-        <select class="lc-menu-sel" data-add="carId"><option value="">– Fahrzeug wählen –</option>${cOpts.map(x => `<option value="${x.id}" ${x.id === addPanel.carId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+        <button class="lc-menu-car" data-act="addPickCar">
+          <span class="lc-menu-car-img">${addPanel.carId != null && carImg(addPanel.carId) ? `<img src="${carImg(addPanel.carId)}" alt="">` : ''}</span>
+          <span class="lc-menu-car-name">${addPanel.carId != null ? esc(carName(addPanel.carId)) : '– Fahrzeug wählen –'}</span><span class="lc-menu-car-go">${addPanel.carId != null ? 'Ändern' : 'Wählen'}</span></button>
+        ${addPanel.sug ? `<p class="lc-note lc-add-sug">${addPanel.sug.inGap ? 'Vorschlag passend zur Auslosung' : `Kein Auto genau passend, nächstes freies: ${addPanel.sug.off <= 1.5 ? '1 Platz' : Math.round(addPanel.sug.off) + ' Plätze'} daneben`}</p>` : ''}
         <div class="lc-menu-btns"><button class="lc-btn lc-primary" data-act="addDo" ${ok ? '' : 'disabled'}>Dazunehmen</button></div>
-        <p class="lc-note">Seine Zeit läuft ab der ersten Durchfahrt.</p>
+        <p class="lc-note">${session.mode === 'quali' ? `Er fährt seine ${session.laps} Quali-Runden ab der ersten Durchfahrt.` : 'Seine Zeit läuft ab der ersten Durchfahrt.'}</p>
       </div>`;
+    })();
+
+    // Fahrer dazunehmen: Auswahl als Übersicht wie in der Vorbereitung (Tristan 23.12.)
+    const addPickHtml = !addPanel?.pick || !canEdit() ? '' : (() => {
+      const on = [...session.cars.values()];
+      const head = t => `<div class="lc-pick-head"><span class="lc-swatch"></span><b>${t}</b><button class="lc-btn lc-ghost" data-act="addPickClose">Schließen</button></div>`;
+      if (addPanel.pick === 'driver') {
+        const recs = trackRecords(), races = appData().allRaces || appData().races || [];
+        const nf = v => Number(v || 0).toLocaleString('de-DE');
+        const list = drivers().filter(d => !on.some(c => c.driverId === d.id));
+        const tile = d => {
+          const pb = recs.filter(r => String(r.driverId) === String(d.id)).reduce((m, r) => (m == null || r.ms < m ? r.ms : m), null);
+          const tot = MD.driverTotals ? MD.driverTotals(d.id, races, d) : { laps: d.totalRounds || 0, races: d.races || 0 };
+          return `<button class="lc-pick-car lc-pick-drv ${d.id === addPanel.driverId ? 'on' : ''}" data-act="addSetDrv" data-driver="${d.id}">
+            <span class="lc-pick-name">${esc(d.name)}</span>
+            <span class="lc-pick-stats">PB ${pb != null ? fmt(pb) : '–'}<br>${nf(tot.laps)} Runden · ${nf(tot.races)} Rennen</span></button>`;
+        };
+        return `<div class="lc-pick-back" data-act="addPickClose"></div><div class="lc-pick" style="${ctrlStyle(addPanel.ctrl)}" role="dialog" aria-label="Fahrer wählen">
+          ${head('Fahrer dazunehmen')}<div class="lc-pick-grid lc-pick-grid-drv">${list.map(tile).join('')}</div></div>`;
+      }
+      const sugId = addPanel.sug?.carId;
+      const list = cars([], session.mode).filter(x => !on.some(c => c.carId === x.id));
+      list.sort((a, b) => (b.id === sugId) - (a.id === sugId));   // Vorschlag zuerst
+      const tile = x => {
+        const img = carImg(x.id);
+        return `<button class="lc-pick-car ${x.id === addPanel.carId ? 'on' : ''}" data-act="addSetCar" data-car="${x.id}">
+          <span class="lc-pick-img">${img ? `<img src="${img}" alt="">` : ''}</span>
+          <span class="lc-pick-name">${esc(x.name)}</span>
+          ${x.id === sugId ? '<span class="lc-pick-owner lc-pick-sug"><span>Vorschlag</span></span>' : ''}</button>`;
+      };
+      return `<div class="lc-pick-back" data-act="addPickClose"></div><div class="lc-pick" style="${ctrlStyle(addPanel.ctrl)}" role="dialog" aria-label="Fahrzeug wählen">
+        ${head(`Fahrzeug wählen${addPanel.driverId != null ? ` für ${esc(driverName(addPanel.driverId))}` : ''}`)}<div class="lc-pick-grid">${list.map(tile).join('')}</div></div>`;
     })();
 
     // Schaden melden (Training/Quali jederzeit, Rennen nur bei Roter Flagge); kritisch → gleich Ersatzauto
@@ -1931,15 +1966,16 @@
         ${bandHtml}
         <div class="lc-head-row">${head}</div>
         <div class="lc-board">${rows}</div>
-        ${qualiEarly ? `<div class="lc-addbar">
-          <button class="lc-btn lc-end-btn" data-act="toPrep">Quali beenden</button>
+        ${canEdit() && session.mode === 'quali' && ['green', 'red'].includes(phase) && (qualiEarly || MD.CONTROLLERS.some(x => !session.cars.has(x.n))) ? `<div class="lc-addbar">
+          ${MD.CONTROLLERS.some(x => !session.cars.has(x.n)) ? '<button class="lc-btn lc-add-btn" data-act="addOpen">+ Fahrer</button>' : ''}
+          ${qualiEarly ? '<button class="lc-btn lc-end-btn" data-act="toPrep">Quali beenden</button>' : ''}
         </div>` : ''}
         ${canEdit() && session.mode === 'practice' && ['green', 'red'].includes(phase) ? `<div class="lc-addbar">
           ${MD.CONTROLLERS.some(x => !session.cars.has(x.n)) ? '<button class="lc-btn lc-add-btn" data-act="addOpen">+ Fahrer</button>' : ''}
           <button class="lc-btn lc-end-btn" data-act="toPrep">Training beenden</button>
         </div>` : ''}
         <footer class="lc-ticker">${tickHtml}</footer>
-        ${simHtml}${menuHtml}${addHtml}${dmgHtml}${livePickHtml}${lightsHtml}${redHtml}${resultHtml}${endHtml}
+        ${simHtml}${menuHtml}${addHtml}${addPickHtml}${dmgHtml}${livePickHtml}${lightsHtml}${redHtml}${resultHtml}${endHtml}
       </div>`);
     SCROLLERS.forEach((sel, i) => { const el = scrolled[i] && root.querySelector(sel); if (el) el.scrollTop = scrolled[i]; });
   }
@@ -2085,8 +2121,20 @@
         if (me && old !== id && swapCar(ctrl, id) && other) swapCar(other.ctrl, old);
         liveCarPick = null; menuCtrl = null; shellKey = ''; renderLive(); break;
       }
-      case 'addOpen': menuCtrl = null; addPanel = { ctrl: MD.CONTROLLERS.map(x => x.n).find(n => !session.cars.has(n)), driverId: null, carId: null }; renderLive(); break;
+      case 'addOpen': menuCtrl = null; addPanel = { ctrl: MD.CONTROLLERS.map(x => x.n).find(n => !session.cars.has(n)), driverId: null, carId: null, pick: 'driver' }; renderLive(); break;   // gleich die Fahrer-Übersicht (Tristan 23.12.)
       case 'addClose': addPanel = null; renderLive(); break;
+      case 'addPickDrv': if (addPanel) addPanel.pick = 'driver'; renderLive(); break;
+      case 'addPickCar': if (addPanel) addPanel.pick = 'car'; renderLive(); break;
+      case 'addPickClose': if (addPanel) addPanel.pick = null; renderLive(); break;
+      case 'addSetDrv': if (addPanel) {
+        addPanel.driverId = isNaN(+b.dataset.driver) ? b.dataset.driver : +b.dataset.driver; addPanel.pick = null;
+        const sug = lateCarSuggestion(addPanel.driverId);   // passendes freies Auto gleich einsetzen (Tristan 23.12.)
+        addPanel.sug = sug; if (sug) addPanel.carId = sug.carId;
+      } renderLive(); break;
+      case 'addSetCar': if (addPanel) {
+        addPanel.carId = isNaN(+b.dataset.car) ? b.dataset.car : +b.dataset.car; addPanel.pick = null;
+        if (addPanel.sug && addPanel.sug.carId !== addPanel.carId) addPanel.sug = null;
+      } renderLive(); break;
       case 'addCtrl': if (addPanel) addPanel.ctrl = ctrl; renderLive(); break;
       case 'addDo': addDriver(); break;
       case 'removeCar': {
@@ -2145,6 +2193,19 @@
   }
 
   /** Training: Fahrer aus dem Dazunehmen-Feld auf den freien Regler setzen */
+  /** Nachzügler: Stärke wie bei der Auslosung (race.js) – Fahrer nach G!RP-Rang der Saison, Autos nach Bestzeit-Rang */
+  function lateCarSuggestion (driverId) {
+    const nowD = appData().nowDrivers || appData().drivers || [];
+    const min = window.Elo?.MIN_RACES_FOR_RANK || 1;
+    const ranked = nowD.filter(x => x.races >= min && window.Elo?.isActive?.(x) !== false).sort((a, b) => b.elo - a.elo);
+    const dStr = id => { const i = ranked.findIndex(x => x.id === id); return i >= 0 ? i : 1e6 - ((nowD.find(x => x.id === id)?.races) || 0) / 1000; };
+    const rk = window.nowCarRanking?.() || new Map();
+    const cStr = id => MD.carStrength(rk, id);
+    const on = [...session.cars.values()];
+    const free = cars([], session.mode).filter(x => !on.some(c => c.carId === x.id)).map(x => ({ id: x.id, s: cStr(x.id) }));
+    return MD.suggestLateCar(on.map(c => ({ d: dStr(c.driverId), s: cStr(c.carId) })), dStr(driverId), free);
+  }
+
   function addDriver () {
     if (!addPanel || !session) return;
     const { ctrl, driverId, carId } = addPanel;
@@ -2161,6 +2222,10 @@
     const add = e.target.closest('select[data-add]');
     if (add && addPanel) {
       addPanel[add.dataset.add] = add.value ? (isNaN(+add.value) ? add.value : +add.value) : null;
+      if (add.dataset.add === 'driverId') {          // passendes freies Auto vorschlagen (Tristan 23.12.)
+        const sug = addPanel.driverId != null ? lateCarSuggestion(addPanel.driverId) : null;
+        addPanel.sug = sug; if (sug) addPanel.carId = sug.carId;
+      } else if (add.dataset.add === 'carId') addPanel.sug = addPanel.sug && addPanel.sug.carId === addPanel.carId ? addPanel.sug : null;
       renderLive(); return;
     }
     const swap = e.target.closest('select[data-carswap]');

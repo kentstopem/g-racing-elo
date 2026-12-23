@@ -77,7 +77,8 @@
     /** Training: Fahrer auf einem freien Regler dazunehmen, ohne neu zu starten. Die erste Durchfahrt startet seine Zeitnahme. */
     addCar ({ ctrl, driverId, carId }) {
       ctrl = Number(ctrl);
-      if (this.mode !== 'practice' || this.phase === 'finished' || this.cars.has(ctrl) || driverId == null || carId == null) return false;
+      // Training und Quali (Nachzügler, Tristan 23.12.)
+      if (this.mode === 'race' || this.phase === 'finished' || this.cars.has(ctrl) || driverId == null || carId == null) return false;
       if ([...this.cars.values()].some(c => c.driverId === driverId)) return false;
       const back = this.retired.findIndex(c => c.driverId === driverId);     // war schon dabei: Runden und Bestzeiten weiterführen
       const c = back >= 0 ? this.retired.splice(back, 1)[0] : Session.newCar({ ctrl, driverId, carId }, this.cars.size + 1);
