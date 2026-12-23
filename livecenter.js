@@ -22,6 +22,7 @@
   let ticker = [];
   let lapFlash = {};
   let overlay = null;          // { kind: 'go' | 'resume', until } (go: from = ab wann „LOS!“ angezeigt wird)
+  let lightsSeen = false;   // gab es vor dem „go“ einen Countdown?
   let countTimer = null, countSaid = new Set();   // Countdown vorgezogen (negative Verzögerung im Setup)
   let lightsAt = 0, lightsGap = 1000;   // Abstand der Ampelschritte (Anzeige läuft einen Schritt hinter dem Ton her)
   let simOpen = false;
@@ -1239,6 +1240,7 @@
     const name = d?.driverId != null ? driverName(d.driverId) : '';
     switch (type) {
       case 'lights': {
+        lightsSeen = true;
         const tNow = performance.now();
         if (lightsAt && tNow - lightsAt > 300 && tNow - lightsAt < 2500) lightsGap = tNow - lightsAt;
         lightsAt = tNow;
@@ -1256,8 +1258,9 @@
       }
       case 'go':
         clearTimeout(countTimer); countTimer = null;
-        if (!countSaid.has('count_go')) sayCount(type, 'count_go');
-        countSaid = new Set();
+        // Nach Rot ohne Ampel (Training/Quali) kein „Los“: es schnitt „Weiter geht's“ ab (Tristan 23.12.)
+        if (!countSaid.has('count_go') && (!d.restart || lightsSeen)) sayCount(type, 'count_go');
+        countSaid = new Set(); lightsSeen = false;
         if (!d.restart && startWall == null) startWall = Date.now();
         // Ton läuft eine CU-Stufe früher (Bluetooth/Ton-Verzögerung), die Anzeige soll zur echten Ampel passen:
         // „LOS!“ erst einen Ampelschritt später zeigen (Tristan 05.12.)
