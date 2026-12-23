@@ -3,46 +3,25 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-// Wiederverbinden nach Bluetooth-Abbruch: immer nur EINER zur Zeit (Session-Log 19.12.: vier gleichzeitig), bis 1 min
+// Bluetooth-Abbruch: kein automatisches Wiederverbinden (klappte an der Bahn nie), sofort „getrennt“,
+// damit das Livecenter gleich „CU neu verbinden“ (Auswahlfenster) anbietet. Tristan 23.12.2026.
 function load () {
   const ctx = { console, Date, Promise, TextDecoder, TextEncoder, setTimeout: fn => setImmediate(fn), clearTimeout () {} };
   ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(new URL('../cu.js', import.meta.url), 'utf8'), ctx);
   return ctx.CU.Connection;
 }
-const flush = () => new Promise(r => setTimeout(r, 30));
 
-test('mehrere Abbruch-Meldungen → nur ein Wiederverbinden, das klappt beim 3. Versuch', async () => {
+test('Abbruch → sofort getrennt, kein neuer Verbindungsversuch', async () => {
   const Connection = load();
   const ev = [];
-  const c = new Connection({ onRetry: () => ev.push('retry'), onReconnect: () => ev.push('ok'), onDisconnect: () => ev.push('lost'), log: () => {} });
+  const c = new Connection({ onReconnect: () => ev.push('ok'), onDisconnect: () => ev.push('lost'), log: () => {} });
   let tries = 0;
-  c.setup = async () => { tries++; if (tries < 3) throw new Error('no longer in range'); };
-  c.startPolling = () => ev.push('poll');
-  c.lost(); c.lost(); c.lost(); c.lost();
-  await flush();
-  assert.equal(tries, 3);
-  assert.deepEqual(ev, ['retry', 'ok', 'poll']);
-});
-
-test('klappt es 1 min lang nicht, kommt einmal „getrennt“', async () => {
-  const Connection = load();
-  Connection.RECOVER_MS = 50;
-  const ev = [];
-  const c = new Connection({ onRetry: () => ev.push('retry'), onReconnect: () => ev.push('ok'), onDisconnect: () => ev.push('lost'), log: () => {} });
-  c.setup = async () => { await new Promise(r => setTimeout(r)); throw new Error('no longer in range'); };
-  c.lost(); c.lost();
-  await new Promise(r => setTimeout(r, 200));
-  assert.deepEqual(ev, ['retry', 'lost']);
-});
-
-test('neue Verbindung von Hand beendet das automatische Wiederverbinden', async () => {
-  const Connection = load();
-  const ev = [];
-  const c = new Connection({ onRetry: () => ev.push('retry'), onReconnect: () => ev.push('ok'), onDisconnect: () => ev.push('lost'), log: () => {} });
-  c.setup = async () => { throw new Error('x'); };
+  c.setup = async () => { tries++; };
+  c.polling = true;
   c.lost();
-  c.gen = 99;                                     // so wie connect()/reconnectKnown() es tun
-  await flush();
-  assert.deepEqual(ev, ['retry']);
+  await new Promise(r => setTimeout(r, 30));
+  assert.equal(tries, 0);
+  assert.equal(c.polling, false);
+  assert.deepEqual(ev, ['lost']);
 });

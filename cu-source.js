@@ -48,7 +48,6 @@
             this.subs.forEach(fn => { try { fn(ev); } catch (e) { console.error(e); } });
           },
           onDisconnect: () => this.setState('lost', 'Verbindung zur CU getrennt'),
-          onRetry: () => this.setState('connecting', 'Verbindung weg – verbinde neu …'),
           onReconnect: () => { this.clockReset = true; this.setState('connected'); },   // CU evtl. aus/an: Uhr darf neu beginnen
           log: msg => window.SessionLog?.btLog(msg)   // Verbindungsversuche ins Session-Log
         });
@@ -63,29 +62,16 @@
         this.name = await this.conn.connect({ variant: 'name' });
         this.conn.startPolling();
         this.conn.requestVersion();
-        this.pickNext = false;
+        this.clockReset = true;                                               // CU kann inzwischen neu gestartet sein
         this.setState('connected');
       } catch (err) {
         this.setState(this.conn.connected ? 'connected' : 'idle', err.message);
       }
     },
 
-    /** Livecenter „CU neu verbinden“: bekannte CU ohne Auswahlfenster (getDevices), sonst bzw. wenn das
-     *  scheitert beim nächsten Tippen mit Auswahlfenster (braucht den Fingertipp, darum nicht automatisch). */
-    reconnect () {
-      if (this.state === 'connected' || this.state === 'connecting') return;
-      let known = false;
-      try { known = !this.pickNext && !!navigator.bluetooth?.getDevices && !!localStorage.getItem('cuDeviceId'); } catch (e) {}
-      if (!known) { this.pickNext = false; return this.connect(); }
-      this.setState('connecting', '');
-      this.ensureConn();
-      this.conn.reconnectKnown().then(name => {
-        if (!name) throw new Error('CU nicht gefunden');
-        this.name = name; this.clockReset = true;
-        this.conn.startPolling();
-        this.setState('connected');
-      }).catch(err => { this.pickNext = true; this.setState('lost', `${err.message} – nochmal tippen und die CU auswählen`); });
-    },
+    /** Livecenter „CU neu verbinden“: immer mit Auswahlfenster (braucht den Fingertipp). Die bekannte CU
+     *  ohne Auswahl (getDevices) scheiterte an der Bahn jedes Mal, weil die CU dabei neu gestartet war. */
+    reconnect () { return this.connect(); },
 
     /** Beim Laden der Seite: zuletzt gewählte CU still wieder verbinden (klappt nur, wenn der Browser
      *  getDevices kennt und die CU an ist). Sonst bleibt alles wie bisher: „Mit CU verbinden“. */

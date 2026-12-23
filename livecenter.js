@@ -531,7 +531,11 @@
   }
   function watchCu () {
     if (cuWatch || !cuHub()) return;
-    cuWatch = cuHub().onState(() => {
+    let cuPrev = cuHub().state;
+    cuWatch = cuHub().onState(st => {
+      // Verbindung im laufenden Event weg: Ansage (Tristan 23.12.2026)
+      if (st === 'lost' && cuPrev === 'connected' && session && source?.kind === 'cu') say('cuLost', 'cu_lost');
+      cuPrev = st;
       if (!session) restoreThrottled();
       if (root?.hidden) return;
       if (view === 'setup' && !session && cuHub().state === 'connected') releaseTrack();   // frisch verbunden: Strecke frei
@@ -1165,13 +1169,13 @@
   // Ansagen werden gesammelt und nacheinander gespielt statt sich abzuschneiden (Tristan 23.12.).
   // Höchstens 4 (die laufende + 3 wartende); die 5. schneidet ab, leert die Liste und sammelt neu.
   // Countdown, „Los“, rote Flagge und „Weiter geht's“ hängen an der CU: sie unterbrechen sofort und leeren die Liste.
-  const NOW_TYPES = new Set(['lights', 'go', 'redFlag', 'resume']);
+  const NOW_TYPES = new Set(['cuLost', 'lights', 'go', 'redFlag', 'resume']);
   const SAY_MAX = 4;
   let sayQueue = [], saying = null;
   function sayClear () { sayQueue = []; saying = null; }
   // Schalter im Setup (Tristan 23.12.): „abschneiden“ = alte Logik. Höhere/gleiche Stufe unterbricht,
   // Niedrigeres entfällt, solange das Vorige läuft (2,2 s bzw. HOLD), WAIT-Ansagen werden nachgeholt.
-  const PRIO = { lights: 9, go: 9, redFlag: 10, resume: 9, win: 8, pole: 8, trackRecord: 7, finishPlace: 7, falseStart: 7, lastLap: 6, fiveToGo: 6, halfway: 6, status: 6, carRecord: 5, personalRecord: 6, pitCall: 5, fuelCritical: 6, noSignal: 6, swapCar: 6, bindCar: 6, leadChange: 5, fastestLap: 4, penaltyServed: 4, refueled: 3, qualiDone: 3, pitIn: 2 };
+  const PRIO = { cuLost: 10, lights: 9, go: 9, redFlag: 10, resume: 9, win: 8, pole: 8, trackRecord: 7, finishPlace: 7, falseStart: 7, lastLap: 6, fiveToGo: 6, halfway: 6, status: 6, carRecord: 5, personalRecord: 6, pitCall: 5, fuelCritical: 6, noSignal: 6, swapCar: 6, bindCar: 6, leadChange: 5, fastestLap: 4, penaltyServed: 4, refueled: 3, qualiDone: 3, pitIn: 2 };
   const HOLD = { win: 5500, pole: 5000, trackRecord: 4500 };
   const WAIT = new Set(['finishPlace', 'status', 'qualiDone', 'noSignal', 'fuelCritical']);
   let lastSay = { prio: 0, type: '', key: '', until: 0 };
@@ -1928,7 +1932,7 @@
       </div>`;
 
     const tick = ticker.map(n => `<span class="lc-tick ${n.kind}" ${n.ctrl ? `style="${ctrlStyle(n.ctrl)}"` : ''}>${n.ctrl ? '<i></i>' : ''}${esc(n.text)}</span>`).join('');
-    const cuWarn = source.kind === 'cu' && cuHub()?.state !== 'connected' ? `<span class="lc-tick red">${cuHub()?.state === 'connecting' ? 'CU-Verbindung weg – verbinde neu …' : esc(cuHub()?.error || 'CU nicht verbunden') + ' – oben „CU neu verbinden“ tippen'}</span>` : '';
+    const cuWarn = source.kind === 'cu' && cuHub()?.state !== 'connected' ? `<span class="lc-tick red">${cuHub()?.state === 'connecting' ? 'Verbinde mit der CU …' : 'Verbindung zur CU getrennt'}</span>` : '';
     const dg = /[?&]diag\b/.test(location.search) ? source.diag : null;   // Diagnosezeile nur mit ?diag
     const cuDiag = dg ? `<span class="lc-tick muted diag">CU: ${dg.msgs} Meldungen · ${dg.timers} Durchfahrten (${dg.used} gewertet)${dg.last ? ` · zuletzt ${esc(MD.controller(dg.last.addr)?.name || 'Regler ' + dg.last.addr)} Sensor ${dg.last.sector}` : ''} · Ampel ${cuHub()?.lastStatus?.start ?? '–'} · Phase ${phase}${(() => { const c = dg.last && session.cars.get(dg.last.addr); return c ? ` · Wertung: ${c.laps} Rd., Start ${c.lastCross != null ? 'ja' : 'nein'}${c.rejectedMs != null ? `, verworfen ${Math.round(c.rejectedMs)} ms` : ''}, Mindestzeit ${MD.trackSetup(session.track).minLapMs ?? '–'}` : (dg.last ? ' · Regler nicht im Livecenter' : ''); })()}</span>` : '';
     const stale = source.kind === 'view' && session.phase !== 'finished' && Date.now() - watchAt > 15000 ? `<span class="lc-tick warn">Letzte Übertragung vor ${Math.round((Date.now() - watchAt) / 1000)} s</span>` : '';
@@ -1975,7 +1979,7 @@
             ${canEdit() && source.kind !== 'view' ? `<button class="lc-btn lc-ico lc-cast ${cfg.broadcast ? 'on' : 'off'}" data-act="cast" aria-pressed="${cfg.broadcast}" title="Live-Übertragung für Zuschauer ${cfg.broadcast ? 'an – antippen zum Ausschalten' : 'aus – antippen zum Einschalten'}" aria-label="Live-Übertragung ${cfg.broadcast ? 'an' : 'aus'}">${window.Helpers.icon('cast')}</button>` : ''}
             ${canEdit() && source.kind === 'sim' ? `<button class="lc-btn ${simOpen ? 'on' : ''}" data-act="sim">Sim</button>` : ''}
             ${canEdit() && session.mode === 'practice' && ['green', 'red'].includes(phase) ? '<button class="lc-btn lc-yellow" data-act="reset">Zurücksetzen</button>' : ''}
-            ${canEdit() && source.kind === 'cu' && cuHub()?.state !== 'connected' ? `<button class="lc-btn lc-danger" data-act="cuRe" ${cuHub()?.state === 'connecting' ? 'disabled' : ''}>${cuHub()?.state === 'connecting' ? 'CU verbindet neu …' : 'CU neu verbinden'}</button>` : ''}
+            ${canEdit() && source.kind === 'cu' && cuHub()?.state !== 'connected' ? `<button class="lc-btn lc-danger" data-act="cuRe" ${cuHub()?.state === 'connecting' ? 'disabled' : ''}>${cuHub()?.state === 'connecting' ? 'Verbinde …' : 'CU verbinden'}</button>` : ''}
             ${canEdit() && (phase === 'green' || (phase === 'lights' && session.lightsRunning)) ? '<button class="lc-btn lc-danger" data-act="red">Rote Flagge</button>' : ''}
             ${source.kind === 'view' ? '<button class="lc-btn lc-ghost" data-act="close">Schließen</button>' : phase === 'finished' ? '' : gridBack ? '<button class="lc-btn lc-ghost" data-act="gridCancel">Zurück zur Vorbereitung</button>' : '<button class="lc-btn lc-ghost" data-act="end">Hauptmenü</button>'}
           </div>

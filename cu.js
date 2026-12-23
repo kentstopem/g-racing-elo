@@ -133,15 +133,14 @@
 
   /** Bluetooth-Verbindung: fragt die CU laufend ab und meldet jede Antwort an onMessage(raw) */
   class Connection {
-    constructor ({ onMessage, onDisconnect, onReconnect, onRetry, log = () => {} }) {
-      Object.assign(this, { onMessage, onDisconnect, onReconnect, onRetry, log });
+    constructor ({ onMessage, onDisconnect, onReconnect, log = () => {} }) {
+      Object.assign(this, { onMessage, onDisconnect, onReconnect, log });
       this.polling = false;
       this.queue = [];
       this.dec = new TextDecoder('ascii');
       this.enc = new TextEncoder();
     }
 
-    static RECOVER_MS = 60000;
 
     static available () { return !!(globalThis.navigator && navigator.bluetooth); }
 
@@ -198,33 +197,12 @@
       await this.notify.startNotifications();
     }
 
-    // Unerwartet getrennt → bis zu 1 Minute lang alle 2 s neu verbinden (je Versuch höchstens 6 s), sonst onDisconnect.
-    // Immer nur EIN Wiederverbinden zur Zeit; eine neue Verbindung von Hand (gen) beendet es.
-    async lost () {
+    // Unerwartet getrennt → sofort onDisconnect, kein automatisches Wiederverbinden mehr: in den Logs vom
+    // 19./21.12. ist es nie gelungen („Bluetooth Device is no longer in range“), die Geräteauswahl von Hand
+    // dagegen sofort (die CU hatte neu gestartet). Tristan 23.12.: gleich „CU neu verbinden“ anbieten.
+    lost () {
       this.polling = false;
-      if (this.manual) { this.onDisconnect?.(); return; }
-      if (this.recovering) return;
-      this.recovering = true;
-      const gen = this.gen, until = Date.now() + Connection.RECOVER_MS;
-      const stale = () => this.manual || this.gen !== gen;
-      this.onRetry?.();
-      try {
-        for (let i = 1; Date.now() < until; i++) {
-          await new Promise(r => setTimeout(r, i === 1 ? 1000 : 2000));
-          if (stale()) return;
-          this.log(`Verbindung verloren, neuer Versuch ${i} …`);
-          try {
-            this.listening = null;
-            await Promise.race([this.setup(), new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), 6000))]);
-            if (stale()) return;
-            this.log('Wieder verbunden');
-            this.onReconnect?.();
-            this.startPolling();
-            return;
-          } catch (err) { this.log(`Fehlgeschlagen: ${err.message}`); }
-        }
-        if (!stale()) this.onDisconnect?.();
-      } finally { this.recovering = false; }
+      this.onDisconnect?.();
     }
 
     handle (value) {
