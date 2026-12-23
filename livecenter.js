@@ -36,7 +36,6 @@
   let addPanel = null;         // Training: { ctrl, driverId, carId } – Fahrer dazunehmen
   let menuCtrl = null;         // Regler, dessen Strafen-Menü offen ist
   let voiceOn = readVoice();
-  let lastSay = { prio: 0, type: '', at: 0, until: 0 };
   let shellKey = '';
   let endArmed = 0;            // „Hauptmenü“: Rückfrage offen
   let restartArmed = false;
@@ -273,7 +272,7 @@
     source?.close(); source = null;
     session = null;
     wakeLock?.release?.(); wakeLock = null;
-    window.Voice?.stop?.();
+    sayClear(); window.Voice?.stop?.();
   }
 
   // ---------- Vorbereitung ----------
@@ -1163,12 +1162,13 @@
   const fuelClass = s => s.fuelEmpty ? 'empty' : s.fuel <= session.settings.fuelCritPct ? 'low crit' : s.fuel <= session.settings.pitCallFuelPct ? 'low' : '';
 
   // ---------- Meldungen der Engine → Sprache + Laufschrift ----------
-  const PRIO = { lights: 9, go: 9, redFlag: 10, resume: 9, win: 8, pole: 8, trackRecord: 7, finishPlace: 7, falseStart: 7, lastLap: 6, fiveToGo: 6, halfway: 6, status: 6, carRecord: 5, personalRecord: 6, pitCall: 5, fuelCritical: 6, noSignal: 6, swapCar: 6, bindCar: 6, leadChange: 5, fastestLap: 4, penaltyServed: 4, refueled: 3, qualiDone: 3, pitIn: 2 };
-  // So lange darf nichts Unwichtigeres dazwischenreden (ms, sonst 2,2 s) – z. B. der Glückwunsch zum Sieg / zur Pole
-  const HOLD = { win: 5500, pole: 5000, trackRecord: 4500 };   // mit Fahrzeugname etwas länger
-  // Diese Ansagen werden nicht verworfen, sondern nachgeholt, wenn gerade Wichtigeres läuft
-  // (und unterbrechen sich nicht gegenseitig: Platz 2 und Platz 3 kurz hintereinander)
-  const WAIT = new Set(['finishPlace', 'status', 'qualiDone', 'noSignal', 'fuelCritical']);
+  // Ansagen werden gesammelt und nacheinander gespielt statt sich abzuschneiden (Tristan 23.12.).
+  // Höchstens 4 (die laufende + 3 wartende); die 5. schneidet ab, leert die Liste und sammelt neu.
+  // Countdown, „Los“, rote Flagge und „Weiter geht's“ hängen an der CU: sie unterbrechen sofort und leeren die Liste.
+  const NOW_TYPES = new Set(['lights', 'go', 'redFlag', 'resume']);
+  const SAY_MAX = 4;
+  let sayQueue = [], saying = null;
+  function sayClear () { sayQueue = []; saying = null; }
   // Countdown-Ansage um die Geräte-Verzögerung aus dem Setup später (Mac schneller als iPad, Tristan 16.12.)
   function sayCount (type, key) {
     const ms = window.Voice?.countDelay?.() || 0;
@@ -1176,17 +1176,32 @@
   }
   function say (type, key, driverId, tries = 0, carId = null) {
     if (!voiceOn || !window.Voice) return;
-    if (type === 'qualiDone' && (session?.phase === 'finished' || tries && session?.mode !== 'quali')) return;   // nach der Pole nicht mehr nachholen
-    const now = performance.now();
-    const prio = PRIO[type] || 1;
-    if (now < lastSay.until && (prio < lastSay.prio || (WAIT.has(type) && WAIT.has(lastSay.type)))) {   // Wichtiges nicht abwürgen
-      if (WAIT.has(type) && tries < 4) setTimeout(() => say(type, key, driverId, tries + 1, carId), lastSay.until - now + 150);
-      return;
+    const item = { type, key, driverId, carId };
+    if (NOW_TYPES.has(type) || !saying) { sayQueue = []; sayStart(item); return; }
+    if (1 + sayQueue.length >= SAY_MAX) {   // die 5.: abschneiden und neu sammeln
+      window.SessionLog?.app('voice', { k: key, r: 'Liste voll, neu', drop: sayQueue.map(x => x.key) });
+      sayQueue = []; sayStart(item); return;
     }
-    lastSay = { prio, type, at: now, until: now + (HOLD[type] || 2200) };
+    sayQueue.push(item);
+  }
+  function sayNext () {
+    saying = null;
+    const it = sayQueue.shift();
+    if (it) sayStart(it);
+  }
+  function sayStart (item) {
+    const { type, key, driverId, carId } = item;
+    // Quali beendet nicht mehr nach der Pole
+    if (type === 'qualiDone' && (session?.phase === 'finished' || session?.mode !== 'quali')) { saying = null; return sayNext(); }
+    saying = item;
+    const now = performance.now();
     // Kann ein Ton gar nicht gespielt werden, steht das im Laufband (Fehlersuche am iPad).
-    // Von einem neueren Ton abgewürgt ('unterbrochen') wird nicht nachgeholt (Tristan 22.11.).
+    // Hängt ein Ton (endet nie), darf er die Liste nicht blockieren
+    const guard = setTimeout(() => { if (saying === item) { window.SessionLog?.app('voice', { k: key, r: 'hängt' }); window.Voice?.stop?.(); sayNext(); } }, 15000);
     const done = r => {
+      clearTimeout(guard);
+      window.SessionLog?.app('voice', { k: key, r: r ?? '?', ms: Math.round(performance.now() - now) });   // Fehlersuche: kam die Ansage? (22.12.)
+      if (saying === item) sayNext();
       if (r == null || r === 'ok' || r === 'unterbrochen') return;
       note(null, `Ansage „${key}“ nicht abgespielt: ${r}`, 'warn');
     };
@@ -2036,7 +2051,7 @@
         if (restartArmed) restartEvent();
         else { restartArmed = true; renderLive(); setTimeout(() => { restartArmed = false; renderLive(); }, 3000); }
         break;
-      case 'voice': voiceOn = !voiceOn; try { localStorage.setItem(VOICE_KEY, voiceOn ? 'on' : 'off'); } catch (err) {} if (!voiceOn) window.Voice?.stop?.(); renderLive(); break;
+      case 'voice': voiceOn = !voiceOn; try { localStorage.setItem(VOICE_KEY, voiceOn ? 'on' : 'off'); } catch (err) {} if (!voiceOn) { sayClear(); window.Voice?.stop?.(); } renderLive(); break;
       case 'sim': simOpen = !simOpen; renderLive(); break;
       case 'speed': source.setSpeed(+b.dataset.x); renderLive(); break;
       case 'short': source.short(); break;

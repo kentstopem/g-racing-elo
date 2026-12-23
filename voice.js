@@ -211,7 +211,7 @@
       if (!awake) {
         awake = new AC();
         const osc = awake.createOscillator(), g = awake.createGain();
-        osc.frequency.value = 30; g.gain.value = 0.0003;   // weit unter der Hörschwelle
+        osc.frequency.value = 30; g.gain.value = 0.003;   // −50 dB bei 30 Hz: unhörbar, aber kein „Stille“-Signal für TV/HDMI
         osc.connect(g).connect(awake.destination); osc.start();
       }
       if (awake.state !== 'running') awake.resume().catch(() => {});
@@ -329,12 +329,12 @@
   /** Spielt eine Folge von Quellen (URLs/Data-URLs) nacheinander; unterbricht Laufendes.
    *  Ergebnis: 'ok', 'unterbrochen' (ein neuerer Ton kam dazwischen) oder ein Fehlertext. */
   async function playSources (sources) {
+    sources = sources.filter(Boolean);
+    // Countdown (5 4 3 2 1 Los) direkt: Er hängt an den CU-Lampen und ist darauf abgestimmt
+    const countdown = sources.length > 0 && sources.every(src => typeof src === 'string' && /\/phrases\/count_[^/]*\.mp3$/.test(src));
     stop();
     const my = token;
-    sources = sources.filter(Boolean);
     if (!sources.length) return 'kein Ton';
-    // Countdown (5 4 3 2 1 Los) direkt: Er hängt an den CU-Lampen und ist darauf abgestimmt
-    const countdown = sources.every(src => typeof src === 'string' && /\/phrases\/count_[^/]*\.mp3$/.test(src));
     if (!countdown && decodeCtx()) {
       let url = null;
       try { url = await joinedUrl(sources); } catch (e) { console.warn('Ansage zusammenfügen', e); }
