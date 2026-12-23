@@ -1247,7 +1247,8 @@
         clearTimeout(countTimer); countTimer = null;
         if (d.step === 1) countSaid = new Set();
         const key = `count_${6 - d.step}`;
-        if (!countSaid.has(key)) sayCount(type, key);
+        // Keine „5“: Die CU meldet die erste Lampe schon ~0,3 s nach START, die „4“ schnitt die „5“ immer ab (Tristan 23.12.)
+        if (d.step > 1 && !countSaid.has(key)) sayCount(type, key);
         // Negativer Wert (Setup): die nächste Zahl bzw. „Los“ einen gemessenen Ampelschritt später, um den Wert vorgezogen
         const off = window.Voice?.countDelay?.() || 0;
         if (off < 0 && d.step >= 1 && d.step <= 5) {
