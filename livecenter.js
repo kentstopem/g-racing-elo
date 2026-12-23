@@ -581,6 +581,11 @@
     if (voiceOn && id != null) window.Voice?.sayCar?.(id)?.catch?.(() => {});
   }
 
+  /** Gewählten Fahrer ansagen (Tristan 23.12.), wie bei den Autos nur bei eingeschaltetem Ton */
+  function sayDriverPick (id) {
+    if (voiceOn && id != null) window.Voice?.sayDriver?.(id)?.catch?.(() => {});
+  }
+
   /** Paarungen (Fahrer + Auto) auf die Regler verteilen, nach Wunschregler der Fahrer */
   function applyPairs (pairs) {
     if (!pairs?.length) return;
@@ -2024,7 +2029,7 @@
       case 'recClose': recView = false; renderSetup(); break;
       case 'recKind': recKind = recordsAction(b, recKind, recFilt); renderSetup(); break;
       case 'drvPick': drvPick = ctrl; carPick = null; renderSetup(); break;
-      case 'drvSet': drvPick = null; assignSlot(ctrl, 'driverId', b.dataset.driver === '' ? null : (isNaN(+b.dataset.driver) ? b.dataset.driver : +b.dataset.driver)); break;
+      case 'drvSet': drvPick = null; assignSlot(ctrl, 'driverId', b.dataset.driver === '' ? null : (isNaN(+b.dataset.driver) ? b.dataset.driver : +b.dataset.driver)); sayDriverPick(cfg.assign[ctrl]?.driverId); break;
       case 'carSet': {
         carPick = null;
         const id = b.dataset.car === '' ? null : (isNaN(+b.dataset.car) ? b.dataset.car : +b.dataset.car);
@@ -2155,10 +2160,12 @@
         addPanel.driverId = isNaN(+b.dataset.driver) ? b.dataset.driver : +b.dataset.driver; addPanel.pick = null;
         const sug = lateCarSuggestion(addPanel.driverId);   // passendes freies Auto gleich einsetzen (Tristan 23.12.)
         addPanel.sug = sug; if (sug) addPanel.carId = sug.carId;
+        sayDriverPick(addPanel.driverId);
       } renderLive(); break;
       case 'addSetCar': if (addPanel) {
         addPanel.carId = isNaN(+b.dataset.car) ? b.dataset.car : +b.dataset.car; addPanel.pick = null;
         if (addPanel.sug && addPanel.sug.carId !== addPanel.carId) addPanel.sug = null;
+        if (voiceOn) window.Voice?.sayCar?.(addPanel.carId)?.catch?.(() => {});
       } renderLive(); break;
       case 'addCtrl': if (addPanel) addPanel.ctrl = ctrl; renderLive(); break;
       case 'addDo': addDriver(); break;

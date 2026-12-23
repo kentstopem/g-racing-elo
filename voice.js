@@ -404,6 +404,8 @@
   }
   /** Nur das Fahrzeug, z. B. beim Auslosen */
   const sayCar = carId => say({ car: carId });
+  /** Nur der Fahrername, z. B. bei der Fahrerwahl */
+  const sayDriver = driverId => say({ driver: driverId });
 
   /** Countdown-Ansage verzögern (ms), nur auf diesem Gerät: schnelle Geräte (Mac) wären sonst vor der Ampel */
   const COUNT_DELAY_KEY = 'grp.countDelayMs';
@@ -428,6 +430,6 @@
 
   window.Voice = {
     VOICES, PHRASES, NAME_POS, announce, RATE, voice, savedText, spokenText, listText, azureConfig, setAzureConfig, synthesize,
-    loadManifest, phraseSrc, nameSrc, carSrc, carNumber, carSpoken, say, sayCar, announceCar, playSources, stop, preload, trimTail, countDelay, setCountDelay
+    loadManifest, phraseSrc, nameSrc, carSrc, carNumber, carSpoken, say, sayCar, sayDriver, announceCar, playSources, stop, preload, trimTail, countDelay, setCountDelay
   };
 })();
