@@ -87,7 +87,7 @@
   function loadCfg () {
     let c = {};
     try { c = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) {}
-    return { source: SIM_OK && c.source === 'sim' ? 'sim' : 'cu', mode: c.mode || 'practice', raceLaps: c.raceLaps || 60, qualiLaps: c.qualiLaps || 3, assign: c.assign || {}, lastCar: c.lastCar || {}, finishCount: c.finishCount || 0, dqOpen: !!c.dqOpen, fullDistance: !!c.fullDistance, fuelPractice: !!c.fuelPractice, fuelQuali: !!c.fuelQuali, broadcast: !!c.broadcast };
+    return { source: SIM_OK && c.source === 'sim' ? 'sim' : 'cu', mode: c.mode || 'practice', raceLaps: c.raceLaps || 60, qualiLaps: c.qualiLaps || 3, assign: c.assign || {}, finishCount: c.finishCount || 0, dqOpen: !!c.dqOpen, fullDistance: !!c.fullDistance, fuelPractice: !!c.fuelPractice, fuelQuali: !!c.fuelQuali, broadcast: !!c.broadcast };
   }
   const fuelOnFor = mode => mode === 'race' || (mode === 'practice' ? !!cfg.fuelPractice : mode === 'quali' ? !!cfg.fuelQuali : false);
   function saveCfg () { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
@@ -348,12 +348,7 @@
         if (!a.driverId && !a.carId) delete cfg.assign[k];
       }
     }
-    if (kind === 'driverId' && val != null && !cfg.assign[n].carId) {
-      // Fahrzeug vorschlagen: das, mit dem der Fahrer zuletzt gefahren ist
-      const last = cfg.lastCar?.[val];
-      if (last && !Object.values(cfg.assign).some(a => a?.carId === last) && cars().some(x => x.id === last)) cfg.assign[n].carId = last;
-    }
-    if (cfg.assign[n].driverId && cfg.assign[n].carId) { cfg.lastCar = { ...(cfg.lastCar || {}), [cfg.assign[n].driverId]: cfg.assign[n].carId }; }
+    // Kein automatischer Autovorschlag beim Fahrerwählen in der Vorbereitung (Tristan 23.12.)
     if (!cfg.assign[n].driverId && !cfg.assign[n].carId) delete cfg.assign[n];
     delete cfg.hint;
     saveCfg(); renderSetup();
