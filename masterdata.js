@@ -39,6 +39,7 @@
     pitDriveMs: 2000,           // Fahrzeit vom Losfahren in der Box bis zum nächsten Sensor: wird beim Rausfahren von Tanken/Strafe wieder abgezogen
     manualLapStartMs: 250,      // Rote Flagge „+1 Rd.“: mit dieser Zeit (ms) beginnt die neue Runde nach „Weiter geht's“
     voiceTailMs: 40,            // Sprachausgabe: so viel Stille bleibt am Ende jedes Ton-Schnipsels
+    voiceQueue: true,           // Ansagen einreihen (true) oder abschneiden wie früher (false)
     voiceGapMs: 250,            // … und längere Pausen mitten im Satz werden auf so viel gekürzt (0 = nicht kürzen)
     noSignalSec: 20,            // Rennen: Warnung, wenn von einem Fahrzeug so lange keine Durchfahrt kam (0 = aus)
     fuelSpeedFactor: 1,         // 0 = Verbrauch unabhängig vom Tempo, 1 = proportional zum Tempo
@@ -81,6 +82,7 @@
       baseDrivers:          Math.max(3, Math.min(20, Math.round(num(d.baseDrivers, RACE_DEFAULTS.baseDrivers)))),
       voiceTailMs:          Math.max(0, Math.min(1000, Math.round(num(d.voiceTailMs, RACE_DEFAULTS.voiceTailMs)))),
       voiceGapMs:           Math.max(0, Math.min(2000, Math.round(num(d.voiceGapMs, RACE_DEFAULTS.voiceGapMs)))),
+      voiceQueue:           d.voiceQueue !== false,
       voice:                ['ingrid', 'leni'].includes(d.voice) ? d.voice : RACE_DEFAULTS.voice
     };
   }

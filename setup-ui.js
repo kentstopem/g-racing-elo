@@ -729,6 +729,7 @@
         <div class="race-meta-grid" style="grid-template-columns:1fr 1fr;">
           <div class="form-group"><label for="voiceTail">Stille am Ende (ms)</label><input id="voiceTail" type="number" min="0" max="1000" step="10" inputmode="numeric" value="${s.voiceTailMs}"><small class="muted">So viel Pause bleibt hinter jedem Teil, z. B. zwischen Name und Satz</small></div>
           <div class="form-group"><label for="voiceGap">Längste Pause im Satz (ms)</label><input id="voiceGap" type="number" min="0" max="2000" step="10" inputmode="numeric" value="${s.voiceGapMs}"><small class="muted">Längere Pausen, z. B. zwischen zwei Sätzen, werden darauf gekürzt. 0 = nicht kürzen</small></div>
+          <div class="form-group" style="grid-column:1/-1"><label class="check-label"><input type="checkbox" id="voiceQueue" ${s.voiceQueue !== false ? 'checked' : ''}> Ansagen einreihen statt abschneiden</label><small class="muted">An: Ansagen kommen nacheinander (höchstens 4, die 5. schneidet ab). Aus: Neue Ansagen schneiden ab, Unwichtigeres entfällt. Countdown und rote Flagge unterbrechen immer.</small></div>
           <div class="form-group"><label for="countDelay">Countdown-Ansage verschieben (ms, nur dieses Gerät)</label><input id="countDelay" type="number" min="-800" max="1500" step="50" value="${window.Voice?.countDelay?.() ?? 0}"><small class="muted">Plus = später, Minus = früher. Mac: ca. 800</small></div>
         </div>
         <p class="muted edit-note" style="margin:-4px 0 12px;">Jede Stimme hat eigene Ansagen und eigene gesprochene Namen. Fehlt ein Name in der gewählten Stimme, wird er mit der anderen gesprochen. Für das Erzeugen von Fahrernamen im Fahrer-Dialog braucht dieses Gerät einen Azure-Speech-Schlüssel (Gratis-Tarif F0). Er wird nur auf diesem Gerät gespeichert.</p>
@@ -803,6 +804,11 @@
       e.target.value = v;
       showToast(`Countdown-Ansage auf diesem Gerät: ${v > 0 ? v + ' ms später' : v < 0 ? -v + ' ms früher' : 'unverändert'}`);
     };
+    el.querySelector('#voiceQueue').onchange = e => {
+      const v = e.target.checked;
+      if (window.appData.raceSettings) window.appData.raceSettings.voiceQueue = v;   // sofort wirksam, auch im laufenden Rennen
+      persist(window.Storage.updateRaceSettings({ voiceQueue: v }), v ? 'Ansagen werden eingereiht' : 'Ansagen schneiden ab');
+    };
     el.querySelector('#voiceSel').onchange = e => {
       const v = window.Voice.VOICES[e.target.value];
       if (window.appData.raceSettings) window.appData.raceSettings.voice = v.key;   // sofort wirksam, Sync folgt
@@ -860,7 +866,7 @@
     update();
     el.querySelector('#rsReset').onclick = () => {
       if (!confirm('Alle Renneinstellungen auf die Standardwerte zurücksetzen?')) return;
-      persist(window.Storage.updateRaceSettings({ ...M.RACE_DEFAULTS, penaltyOptionsSec: [...M.RACE_DEFAULTS.penaltyOptionsSec], voice: s.voice }), 'Standardwerte gesetzt');
+      persist(window.Storage.updateRaceSettings({ ...M.RACE_DEFAULTS, penaltyOptionsSec: [...M.RACE_DEFAULTS.penaltyOptionsSec], voice: s.voice, voiceQueue: s.voiceQueue }), 'Standardwerte gesetzt');
     };
     // Sofort speichern: jede geänderte Eingabe (beim Verlassen des Felds bzw. Loslassen des Reglers) wird gespeichert
     const savedNote = el.querySelector('#rsSaved');
@@ -887,7 +893,8 @@
         baseDrivers: parseNum(form.baseDrivers.value),
         voice: window.appData.raceSettings?.voice,
         voiceTailMs: window.appData.raceSettings?.voiceTailMs,
-        voiceGapMs: window.appData.raceSettings?.voiceGapMs
+        voiceGapMs: window.appData.raceSettings?.voiceGapMs,
+        voiceQueue: window.appData.raceSettings?.voiceQueue
       });
       const cur = window.appData.raceSettings || {};
       if (Object.keys(fields).every(k => JSON.stringify(fields[k]) === JSON.stringify(cur[k]))) return;   // nichts geändert

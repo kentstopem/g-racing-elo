@@ -1169,6 +1169,13 @@
   const SAY_MAX = 4;
   let sayQueue = [], saying = null;
   function sayClear () { sayQueue = []; saying = null; }
+  // Schalter im Setup (Tristan 23.12.): „abschneiden“ = alte Logik. Höhere/gleiche Stufe unterbricht,
+  // Niedrigeres entfällt, solange das Vorige läuft (2,2 s bzw. HOLD), WAIT-Ansagen werden nachgeholt.
+  const PRIO = { lights: 9, go: 9, redFlag: 10, resume: 9, win: 8, pole: 8, trackRecord: 7, finishPlace: 7, falseStart: 7, lastLap: 6, fiveToGo: 6, halfway: 6, status: 6, carRecord: 5, personalRecord: 6, pitCall: 5, fuelCritical: 6, noSignal: 6, swapCar: 6, bindCar: 6, leadChange: 5, fastestLap: 4, penaltyServed: 4, refueled: 3, qualiDone: 3, pitIn: 2 };
+  const HOLD = { win: 5500, pole: 5000, trackRecord: 4500 };
+  const WAIT = new Set(['finishPlace', 'status', 'qualiDone', 'noSignal', 'fuelCritical']);
+  let lastSay = { prio: 0, type: '', key: '', until: 0 };
+  const queueMode = () => appData()?.raceSettings?.voiceQueue !== false;
   // Countdown-Ansage um die Geräte-Verzögerung aus dem Setup später (Mac schneller als iPad, Tristan 16.12.)
   function sayCount (type, key) {
     const ms = window.Voice?.countDelay?.() || 0;
@@ -1177,6 +1184,16 @@
   function say (type, key, driverId, tries = 0, carId = null) {
     if (!voiceOn || !window.Voice) return;
     const item = { type, key, driverId, carId };
+    if (!queueMode()) {
+      const now = performance.now(), prio = PRIO[type] || 1;
+      if (now < lastSay.until && (prio < lastSay.prio || (WAIT.has(type) && WAIT.has(lastSay.type)))) {   // Wichtiges nicht abwürgen
+        if (WAIT.has(type) && tries < 4) setTimeout(() => say(type, key, driverId, tries + 1, carId), lastSay.until - now + 150);
+        window.SessionLog?.app('voice', { k: key, r: 'verdrängt', by: lastSay.key });
+        return;
+      }
+      lastSay = { prio, type, key, until: now + (HOLD[type] || 2200) };
+      sayQueue = []; sayStart(item); return;
+    }
     if (NOW_TYPES.has(type) || !saying) { sayQueue = []; sayStart(item); return; }
     if (1 + sayQueue.length >= SAY_MAX) {   // die 5.: abschneiden und neu sammeln
       window.SessionLog?.app('voice', { k: key, r: 'Liste voll, neu', drop: sayQueue.map(x => x.key) });
