@@ -83,7 +83,9 @@
       this.clearStart();
       const t0 = this.now();
       for (let s = 1; s <= 5; s++) this.at(t0 + s * 1000, () => this.emit({ type: 'lights', step: s }), true);
-      this.at(t0 + 6000, () => { this.emit({ type: 'go' }); this.emit({ type: 'released' }); this.resumeCars(); }, true);
+      // wie die CU: „Los“ (Stufe 6), eine Stufe später Lampen aus = Freigabe (Stufe 7), erst dann fahren die Autos
+      this.at(t0 + 6000, () => this.emit({ type: 'go' }), true);
+      this.at(t0 + 7000, () => { this.emit({ type: 'released' }); this.resumeCars(); }, true);
     }
     clearStart () { this.timers = this.timers.filter(x => !x.start); }
 

@@ -176,7 +176,10 @@ test('Rennzeit pausiert bei Roter Flagge, Gesamtzeit läuft weiter', () => {
   s.resume(30000);
   s.handle({ type: 'go', t: 36000 });
   c = s.clocks(40000);
-  assert.equal(c.race, 14000); assert.equal(c.total, 34000);
+  assert.equal(c.race, 10000); assert.equal(c.total, 34000);   // bis zur Freigabe steht die Rennzeit
+  s.handle({ type: 'released', t: 37000 });
+  c = s.clocks(40000);
+  assert.equal(c.race, 13000); assert.equal(c.total, 34000);
 });
 
 test('Tank: Verbrauch je Runde, Boxenfunk, Tanken mit 10 %/s', () => {
@@ -943,4 +946,30 @@ test('Tanken im laufenden Training an- und abschalten: alle voll, Drosselung auf
   const { s: r } = race();
   assert.equal(r.setFuel(false), false);
   assert.equal(r.fuelOn, true);
+});
+
+test('Rennzeit läuft erst ab der Freigabe (Stufe 7), auch nach Roter Flagge', () => {
+  const { s } = race(10);                              // go bei 6000
+  assert.equal(s.clocks(6800).race, 0);                // zwischen „Los“ und Freigabe steht die Uhr
+  s.handle({ type: 'released', t: 7000 });
+  assert.equal(s.goT, 7000);
+  assert.equal(s.clocks(9000).race, 2000);
+  lap(s, 1, 8000); lap(s, 1, 15000);
+  s.handle({ type: 'stop', t: 18000 });               // Rot nach 3 s der laufenden Runde
+  s.resume(20000);
+  for (let i = 1; i <= 5; i++) s.handle({ type: 'lights', step: i, t: 20000 + i * 1000 });
+  s.handle({ type: 'go', t: 26000 });
+  assert.equal(s.clocks(26500).race, s.clocks(26000).race);
+  s.handle({ type: 'released', t: 27000 });
+  assert.equal(s.clocks(27000).race, 11000);           // 7000→18000 grün, Pause bis zur Freigabe
+  lap(s, 1, 31000);                                    // 3 s vor Rot + 4 s nach Freigabe
+  assert.equal(s.cars.get(1).last, 7000);
+});
+
+test('Ohne Freigabe-Meldung bleibt „Los“ der Start der Rennzeit', () => {
+  const { s } = race(10);
+  assert.equal(s.clocks(9000).race, 0);
+  s.tick(10500);
+  assert.equal(s.goT, 6000);
+  assert.equal(s.clocks(11000).race, 5000);
 });

@@ -145,6 +145,8 @@
       // „Los“ kommt eine CU-Stufe vor der echten Freigabe: Boxenzeit erst ab 'released' (spätestens nach 4 s)
       // zählen lassen (Tristan 20.12.: Strafe/Tanken lief schon im Countdown los). Ohne Ampel (Training) sofort.
       this.pitHoldUntil = this.needsLights ? t + 4000 : null;
+      // Rennzeit genauso: läuft erst ab der echten Freigabe ('released'), siehe startOffset (Tristan 23.12.)
+      this.goAt = this.needsLights ? t : null; this.goRestart = restart;
       if (restart) {
         // Unterbrechung aus der laufenden Runde herausrechnen, die Runde zählt aber nicht für Bestzeiten
         const pause = t - this.redAt;
@@ -540,9 +542,26 @@
 
     /** Box: erst Strafe absitzen (auch teilweise), dann tanken (refuelPctPerSec). Läuft über tick(). Fahrzeit siehe pitDriveCorrection. */
     onReleased ({ t }) {
+      this.startOffset(t);
       if (this.pitHoldUntil == null) return;
       this.pitHoldUntil = null;
       for (const c of this.cars.values()) if (c.inPit) c.pitLastT = t;
+    }
+
+    /**
+     * „Los“ (CU-Stufe 6) kommt eine Stufe vor der echten Freigabe (Stufe 7). Rennzeit-Start bzw. Ende der Rot-Pause
+     * auf die Freigabe verschieben. Bleibt sie aus (max. 4 s), gilt weiter „Los“.
+     */
+    startOffset (t) {
+      if (this.goAt == null) return;
+      const d = t - this.goAt;
+      this.goAt = null;
+      if (!(d > 0) || d > 4000) return;
+      if (!this.goRestart) { this.goT += d; return; }
+      const last = this.pauses?.[this.pauses.length - 1];
+      if (last) last[1] += d;
+      this.redTotalMs += d;
+      for (const c of this.cars.values()) if (c.interrupted && c.lastCross != null && c.lastCross < t - d) c.pausedMs += d;
     }
 
     updatePit (c, t) {
@@ -585,6 +604,7 @@
     /** Regelmäßig aufrufen (z. B. alle 100 ms) mit der Uhr der Quelle */
     tick (t) {
       this.lastT = t;
+      if (this.goAt != null && t - this.goAt > 4000) this.goAt = null;   // keine Freigabe gemeldet: Rennzeit ab „Los“ wie bisher
       for (const c of this.cars.values()) if (c.inPit) this.updatePit(c, t);
       this.watchSignals(t);
     }
@@ -615,13 +635,15 @@
       if (this.goT == null) return { race: 0, total: 0 };
       const end = this.phase === 'finished' ? (this.endT ?? t) : t;
       const openRed = this.redAt != null ? end - this.redAt : 0;
-      return { race: Math.max(0, end - this.goT - this.redTotalMs - openRed), total: Math.max(0, end - this.goT) };
+      // zwischen „Los“ und Freigabe steht die Rennzeit (beim ersten Start auch die Gesamtzeit), höchstens 4 s
+      const hold = this.goAt != null && end - this.goAt <= 4000 ? Math.max(0, end - this.goAt) : 0;
+      return { race: Math.max(0, end - this.goT - this.redTotalMs - openRed - hold), total: Math.max(0, end - this.goT - (this.goRestart ? 0 : hold)) };
     }
 
     redFlag (t, reason = 'manual') {
       if (!['green', 'lights'].includes(this.phase)) return;
       if (this.phase === 'lights' && this.goT == null && reason !== 'falseStart') { this.phase = 'ready'; this.lights = 0; this.emit('redFlag', { reason, beforeStart: true }); return; }
-      if (this.phase === 'green') { this.redAt = t; this.leadAtRed = this.leadCtrl; }
+      if (this.phase === 'green') { this.startOffset(t); this.redAt = t; this.leadAtRed = this.leadCtrl; }
       for (const c of this.cars.values()) if (c.inPit) this.updatePit(c, t);
       this.phase = 'red';
       this.lights = 0;
@@ -801,7 +823,7 @@
      * Nach einem Neuladen beginnt die Uhr bei 0 – restore() verschiebt deshalb alle Zeitpunkte.
      */
     snapshot (t) {
-      const keep = ['phase', 'lights', 'goT', 'redAt', 'endT', 'lastT', 'restarts', 'redTotalMs', 'pauses', 'leadAtRed', 'deferred', 'sessionBest', 'leaderFinished', 'lapsCounted', 'leadCtrl', 'calls'];
+      const keep = ['phase', 'lights', 'goT', 'redAt', 'endT', 'lastT', 'restarts', 'redTotalMs', 'pauses', 'leadAtRed', 'deferred', 'sessionBest', 'leaderFinished', 'lapsCounted', 'leadCtrl', 'calls', 'goAt', 'goRestart'];
       return JSON.parse(JSON.stringify({
         v: 1, savedT: t ?? this.lastT ?? 0,
         opts: { mode: this.mode, laps: this.laps, track: this.track, settings: this.settings, records: this.records, fuel: this.fuelOn, finishCount: this.finishCount, dqOpenPenalties: this.dqOpenPenalties, fullDistance: this.fullDistance, lapFalseStart: this.lapFalseStart },
@@ -817,7 +839,7 @@
       Object.assign(s, snap.state);
       const d = t - snap.savedT;
       const sh = x => (x == null ? x : x + d);
-      s.goT = sh(s.goT); s.redAt = sh(s.redAt); s.endT = sh(s.endT); s.lastT = t;
+      s.goT = sh(s.goT); s.redAt = sh(s.redAt); s.endT = sh(s.endT); s.goAt = sh(s.goAt); s.lastT = t;
       s.pauses = (s.pauses || []).map(([a, b]) => [sh(a), sh(b)]);
       if (s.endT == null) delete s.endT;
       for (const c of snap.cars) {
