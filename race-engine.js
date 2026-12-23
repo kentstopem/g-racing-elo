@@ -380,6 +380,22 @@
     }
 
     /**
+     * Tanken im laufenden Training/Quali an- oder abschalten (Tristan 23.12.). Im Rennen ist Tanken immer an.
+     * Beim Umschalten starten alle mit vollem Tank; eine Drosselung wegen leerem Tank wird aufgehoben.
+     */
+    setFuel (on) {
+      on = !!on;
+      if (this.mode === 'race' || this.phase === 'finished' || on === this.fuelOn) return false;
+      for (const c of this.cars.values()) {
+        if (c.fuelEmpty) this.emit('fuelRestored', { ctrl: c.ctrl, driverId: c.driverId });
+        Object.assign(c, { fuel: 100, pitCalled: false, fuelCritCalled: false, fuelEmpty: false });
+      }
+      this.fuelOn = on;
+      this.emit('change');
+      return true;
+    }
+
+    /**
      * Training: alle Zeiten und Runden auf 0, die Uhr beginnt neu. Die nächste Durchfahrt startet die Zeitnahme.
      * Bestzeiten je Paarung (pairBests) bleiben erhalten, damit neue Rekorde nicht verloren gehen.
      */

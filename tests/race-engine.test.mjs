@@ -925,3 +925,22 @@ test('Box-Durchfahrt mit krummen Zeiten hinterlässt keinen Strafrest, Rest < 0,
   assert.equal(s.cars.get(1).status, null);
   assert.equal(s.cars.get(2).status, null);
 });
+
+test('Tanken im laufenden Training an- und abschalten: alle voll, Drosselung aufgehoben, im Rennen nicht', () => {
+  const s = new RaceEngine.Session({ mode: 'practice', entries, track, fuel: true });
+  const ev = []; s.on((t, d) => ev.push([t, d]));
+  s.start(0);
+  s.cars.get(1).fuel = 0; s.cars.get(1).fuelEmpty = true; s.cars.get(2).fuel = 40;
+  assert.equal(s.setFuel(false), true);
+  assert.equal(s.fuelOn, false);
+  assert.ok(ev.some(([t, d]) => t === 'fuelRestored' && d.ctrl === 1));
+  assert.equal(s.standings().find(x => x.ctrl === 1).fuel, null);
+  assert.equal(s.setFuel(false), false);
+  assert.equal(s.setFuel(true), true);
+  assert.equal(s.cars.get(2).fuel, 100);
+  assert.equal(s.cars.get(1).fuelEmpty, false);
+  assert.equal(RaceEngine.Session.restore(s.snapshot(1000), 1000).fuelOn, true);
+  const { s: r } = race();
+  assert.equal(r.setFuel(false), false);
+  assert.equal(r.fuelOn, true);
+});

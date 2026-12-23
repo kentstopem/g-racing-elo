@@ -1986,6 +1986,7 @@
           <div class="lc-actions">
             ${source.kind === 'view' ? `<span class="lc-btn lc-viewing">${source.archive ? esc(source.label) : 'Zuschauen'}</span>` : `<button class="lc-btn lc-ico ${voiceOn ? '' : 'off'}" data-act="voice" aria-pressed="${voiceOn}" title="Ton ${voiceOn ? 'an – antippen zum Ausschalten' : 'aus – antippen zum Einschalten'}" aria-label="Ton ${voiceOn ? 'an' : 'aus'}">${window.Helpers.icon(voiceOn ? 'volume' : 'volume-off')}</button>`}
             ${canEdit() && source.kind !== 'view' ? `<button class="lc-btn lc-ico lc-cast ${cfg.broadcast ? 'on' : 'off'}" data-act="cast" aria-pressed="${cfg.broadcast}" title="Live-Übertragung für Zuschauer ${cfg.broadcast ? 'an – antippen zum Ausschalten' : 'aus – antippen zum Einschalten'}" aria-label="Live-Übertragung ${cfg.broadcast ? 'an' : 'aus'}">${window.Helpers.icon('cast')}</button>` : ''}
+            ${canEdit() && source.kind !== 'view' && !race && phase !== 'finished' ? `<button class="lc-btn lc-ico lc-fuelbtn ${session.fuelOn ? 'on' : 'off'}" data-act="fuelToggle" aria-pressed="${session.fuelOn}" title="Tanken ${session.fuelOn ? 'an – antippen zum Ausschalten' : 'aus – antippen zum Einschalten (alle starten voll)'}" aria-label="Tanken ${session.fuelOn ? 'an' : 'aus'}">${window.Helpers.icon('fuel')}</button>` : ''}
             ${canEdit() && source.kind === 'sim' ? `<button class="lc-btn ${simOpen ? 'on' : ''}" data-act="sim">Sim</button>` : ''}
             ${canEdit() && session.mode === 'practice' && ['green', 'red'].includes(phase) ? '<button class="lc-btn lc-yellow" data-act="reset">Zurücksetzen</button>' : ''}
             ${canEdit() && source.kind === 'cu' && cuHub()?.state !== 'connected' ? `<button class="lc-btn lc-danger" data-act="cuRe" ${cuHub()?.state === 'connecting' ? 'disabled' : ''}>${cuHub()?.state === 'connecting' ? 'Verbinde …' : 'CU verbinden'}</button>` : ''}
@@ -2058,6 +2059,12 @@
         note(null, 'Tuning an das Ersatzauto gesendet'); shellKey = ''; renderLive(); break;
       case 'redHold': source?.stopCars(); note(null, 'Wieder Rot'); shellKey = ''; renderLive(); break;
       case 'start': startSession(); break;
+      case 'fuelToggle':   // Tanken während Training/Quali umschalten; die Vorbereitung merkt es sich für das nächste Mal
+        if (session && session.setFuel(!session.fuelOn)) {
+          const k = session.mode === 'practice' ? 'fuelPractice' : 'fuelQuali'; cfg[k] = session.fuelOn; saveCfg();
+          window.SessionLog?.app(`Tanken ${session.fuelOn ? 'an' : 'aus'}`); saveSnap(true); shellKey = ''; renderLive();
+        }
+        break;
       case 'cast': toggleBroadcast(); if (session) { shellKey = ''; renderLive(); } else renderSetup(); break;
       case 'watch': startWatch(); break;
       case 'resumeSaved': discardArmed = false; restoreSession(); break;

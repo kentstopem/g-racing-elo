@@ -542,6 +542,7 @@ html.lc-open .modal { z-index: 6000; }
 .lc-btn.lc-ico { width: 48px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .lc-btn.lc-ico .ic { width: 24px; height: 24px; margin: 0; }
 .lc-btn.lc-ico.off { color: var(--lc-muted); }
+.lc-btn.lc-fuelbtn.on { color: var(--lc-accent); border-color: var(--lc-accent); }
 .lc-btn.lc-cast.on { background: var(--lc-red); border-color: var(--lc-red); color: #fff; }
 .lc-dmg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: rgba(255, 201, 77, .14); }
 .lc-dmg-btn .ic { width: 22px; height: 22px; margin: 0; color: #FFC94D; }
