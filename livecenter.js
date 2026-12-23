@@ -410,7 +410,7 @@
     const incomplete = MD.CONTROLLERS.filter(c => { const a = cfg.assign[c.n] || {}; return !!a.driverId !== !!a.carId; });
     const dupD = usedD.filter((d, i) => usedD.indexOf(d) !== i);
     const problems = [
-      ...incomplete.map(c => `${MD.controller(c.n).name}: Fahrer und Fahrzeug wählen`),
+      ...incomplete.map(c => `${MD.controller(c.n).name}: ${cfg.assign[c.n]?.driverId ? 'Fahrzeug' : 'Fahrer'} wählen`),
       ...[...new Set(dupD)].map(d => `${driverName(d)} ist zweimal eingeteilt`)
     ];
     // Warum „Strecke freigeben“ noch nicht geht – steht links neben dem Knopf (Tristan 27.11.)
@@ -487,7 +487,7 @@
           </section>
           <section class="lc-card">
             <div class="lc-tiles">${rows}</div>
-            ${problems.length || cfg.hint ? `<p class="lc-hint ${problems.length ? 'warn' : ''}" id="lcHint">${esc(problems.length ? problems.join(' · ') : cfg.hint)}</p>` : ''}
+            ${cfg.hint ? `<p class="lc-hint" id="lcHint">${esc(cfg.hint)}</p>` : ''}
           </section>
 
         </div>
