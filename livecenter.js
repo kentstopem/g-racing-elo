@@ -1950,14 +1950,9 @@
     // Nur neu aufbauen, wenn sich Knöpfe/Overlays ändern – sonst gehen Fingertipps während des Neuzeichnens verloren
     const overlayOn = overlay && now < overlay.until ? overlay.kind + (overlay.from && now < overlay.from ? 'w' : '') : '';
     const menuCar = menuCtrl != null ? session.cars.get(menuCtrl) : null;
-    // Quali vorzeitig beenden (Tristan 21.12.): Nur noch ein Fahrer unterwegs und er hat schon die Bestzeit –
-    // an der Reihenfolge kann sich nichts mehr ändern
-    const qOpen = session.mode === 'quali' ? [...session.cars.values()].filter(c => !c.done && !c.status) : [];
-    const qualiEarly = canEdit() && phase === 'green' && qOpen.length === 1 && session.cars.size > 1 && qOpen[0].best != null
-      && [...session.cars.values()].every(c => c === qOpen[0] || c.status || c.best == null || c.best > qOpen[0].best);
     // Startaufstellung vor dem ersten Start: „Zurück zur Vorbereitung“ statt „Hauptmenü“ in der Kopfzeile (Tristan 22.12.)
     const gridBack = canEdit() && session.mode === 'race' && phase === 'lights' && !session.lightsRunning && !session.restarts;
-    const key = [qualiEarly, canEdit(), phase, session.leaderFinished, simOpen, menuCtrl, liveCarPick, JSON.stringify(addPanel), dmgPanel ? `${dmgPanel.ctrl}${dmgPanel.type}${dmgPanel.step}${dmgPanel.carId}${dmgPanel.critical}` : '', menuCar?.carId, session.cars.size, menuCar ? `${menuCar.penaltyMs}${menuCar.status}` : '', voiceOn, overlayOn,
+    const key = [canEdit(), phase, session.leaderFinished, simOpen, menuCtrl, liveCarPick, JSON.stringify(addPanel), dmgPanel ? `${dmgPanel.ctrl}${dmgPanel.type}${dmgPanel.step}${dmgPanel.carId}${dmgPanel.critical}` : '', menuCar?.carId, session.cars.size, menuCar ? `${menuCar.penaltyMs}${menuCar.status}` : '', voiceOn, overlayOn,
       session.lights, session.lightsRunning, endArmed, restartArmed, [...redSwapped].join(), [...redTuneWait].join(), redBound, source.want, source.kind === 'cu' ? cuHub()?.state : '', noScoreArmed, cfg.broadcast, source.speed, st.length, session.restarts, redReason, JSON.stringify(redPen), cfg.raceLaps, (resultOrder || []).join(), [...recPick].join(), recState, girpDone, girpSaving, resTab,
       phase === 'red' ? st.map(s => s.ctrl + s.status + s.penaltySec + s.inPit + Math.round(s.pitStandMs / 100) + 'L' + s.laps).join() : ''].join('|');
     if (key === shellKey && root.querySelector('.lc-live')) {
@@ -1997,9 +1992,9 @@
         ${bandHtml}
         <div class="lc-head-row">${head}</div>
         <div class="lc-board">${rows}</div>
-        ${canEdit() && session.mode === 'quali' && ['green', 'red'].includes(phase) && (qualiEarly || MD.CONTROLLERS.some(x => !session.cars.has(x.n))) ? `<div class="lc-addbar">
+        ${canEdit() && session.mode === 'quali' && ['green', 'red'].includes(phase) ? `<div class="lc-addbar">
           ${MD.CONTROLLERS.some(x => !session.cars.has(x.n)) ? '<button class="lc-btn lc-add-btn" data-act="addOpen">+ Fahrer</button>' : ''}
-          ${qualiEarly ? '<button class="lc-btn lc-end-btn" data-act="toPrep">Quali beenden</button>' : ''}
+          <button class="lc-btn lc-end-btn" data-act="toPrep">Quali beenden</button>
         </div>` : ''}
         ${canEdit() && session.mode === 'practice' && ['green', 'red'].includes(phase) ? `<div class="lc-addbar">
           ${MD.CONTROLLERS.some(x => !session.cars.has(x.n)) ? '<button class="lc-btn lc-add-btn" data-act="addOpen">+ Fahrer</button>' : ''}
