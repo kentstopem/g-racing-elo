@@ -436,7 +436,8 @@
       <label class="lc-check"><input type="checkbox" data-cfg="fullDistance" ${cfg.fullDistance ? 'checked' : ''}> Alle fahren volle Distanz</label>` : '';
     // Tanken im Training/Quali per Checkbox (Tristan 2026-11-19), im Rennen immer an
     const fuelKey = cfg.mode === 'practice' ? 'fuelPractice' : cfg.mode === 'quali' ? 'fuelQuali' : null;
-    const fuelCheck = fuelKey ? `<label class="lc-check"><input type="checkbox" data-cfg="${fuelKey}" ${cfg[fuelKey] ? 'checked' : ''}> Tank</label>` : '';
+    // Zapfsäulen-Icon wie in der Kopfzeile von Training/Quali statt Checkbox „Tank“ (Tristan 24.12.)
+    const fuelCheck = fuelKey ? `<button class="lc-btn lc-ico lc-fuelbtn ${cfg[fuelKey] ? 'on' : 'off'}" data-act="fuelCfg" aria-pressed="${!!cfg[fuelKey]}" title="Tanken ${cfg[fuelKey] ? 'an – antippen zum Ausschalten' : 'aus – antippen zum Einschalten'}" aria-label="Tanken ${cfg[fuelKey] ? 'an' : 'aus'}" ${canEdit() ? '' : 'disabled'}>${window.Helpers.icon('fuel')}</button>` : '';
 
     const saved = readSnap();
     const resumeBar = !saved ? '' : (() => {
@@ -479,7 +480,7 @@
               ${cfg.mode === 'race' ? `<div class="lc-field-row">${lapsField}${raceOpts}` : lapsField}
               ${fuelCheck}
               ${canEdit() ? `<div class="lc-card-btns lc-mode-btns">
-                <button class="lc-btn" data-act="rotateCars" ${entries.length >= 2 ? '' : 'disabled'} title="Jeder Fahrer behält seinen Regler, die Autos rücken einen Regler weiter">Rotieren</button>
+                <button class="lc-btn lc-ico" data-act="rotateCars" ${entries.length >= 2 ? '' : 'disabled'} title="Rotieren: Jeder Fahrer behält seinen Regler, die Autos rücken einen Regler weiter" aria-label="Autos rotieren">${window.Helpers.icon('refresh')}</button>
                 <span class="lc-draw-btns" role="group" aria-label="Fahrer wählen und Autos auslosen">${DRAW_METHODS.map(([m, ic, l]) =>
                   `<button class="lc-btn lc-primary lc-draw-btn" data-act="autoSetup" data-method="${m}" title="Fahrer wählen, Autos per ${l} auslosen" aria-label="Auslosen per ${l}">${window.Helpers.icon(ic)}</button>`).join('')}</span>
               </div>` : ''}
@@ -2055,6 +2056,11 @@
           window.SessionLog?.app(`Tanken ${session.fuelOn ? 'an' : 'aus'}`); saveSnap(true); shellKey = ''; renderLive();
         }
         break;
+      case 'fuelCfg': {   // Vorbereitung: Tanken für Training/Quali vormerken
+        const k = cfg.mode === 'practice' ? 'fuelPractice' : cfg.mode === 'quali' ? 'fuelQuali' : null;
+        if (k && !session) { cfg[k] = !cfg[k]; saveCfg(); renderSetup(); }
+        break;
+      }
       case 'cast': toggleBroadcast(); if (session) { shellKey = ''; renderLive(); } else renderSetup(); break;
       case 'watch': startWatch(); break;
       case 'resumeSaved': discardArmed = false; restoreSession(); break;
