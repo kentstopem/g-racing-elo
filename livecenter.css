@@ -1114,3 +1114,11 @@ html.lc-open .modal { z-index: 6000; }
 .lc-rl-foot small > span { white-space: nowrap; }
 .lc-note.lc-add-sug { color: var(--lc-accent); margin: 4px 0 8px; }
 .lc-pick-owner.lc-pick-sug { background: var(--lc-accent); color: #001; }
+/* Schmale Querformate (iPhone quer): Eventwahl, Tank, Rotieren und Auslosung in einer Zeile (Tristan 24.12.) */
+@media (max-width: 820px) {
+  .lc-mode-row { gap: 6px 10px; }
+  .lc-mode-row .lc-mode-seg { flex: 1 1 260px; min-width: 220px; }
+  .lc-mode-row .lc-mode-seg button { font-size: 15px; }
+  .lc-mode-row .lc-mode-btns { gap: 8px; }
+  .lc-mode-row .lc-draw-btn { min-width: 44px; padding: 0 9px; }
+}
