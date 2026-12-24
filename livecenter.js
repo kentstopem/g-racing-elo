@@ -87,9 +87,13 @@
   function loadCfg () {
     let c = {};
     try { c = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) {}
-    return { source: SIM_OK && c.source === 'sim' ? 'sim' : 'cu', mode: c.mode || 'practice', raceLaps: c.raceLaps || 60, qualiLaps: c.qualiLaps || 3, assign: c.assign || {}, finishCount: c.finishCount || 0, dqOpen: !!c.dqOpen, fullDistance: !!c.fullDistance, fuelPractice: !!c.fuelPractice, fuelQuali: !!c.fuelQuali, broadcast: !!c.broadcast };
+    return { source: SIM_OK && c.source === 'sim' ? 'sim' : 'cu', mode: c.mode || 'practice', raceLaps: c.raceLaps || 60, qualiLaps: c.qualiLaps || 3, assign: c.assign || {}, finishCount: c.finishCount || 0, raceOptsV: 2,
+      // Standard (Tristan 24.12.): offene Strafen → DQ und volle Distanz an; ältere gespeicherte Stände einmalig auf an
+      dqOpen: c.raceOptsV >= 2 ? !!c.dqOpen : true, fullDistance: c.raceOptsV >= 2 ? !!c.fullDistance : true, fuelPractice: !!c.fuelPractice, fuelQuali: !!c.fuelQuali, broadcast: !!c.broadcast };
   }
   const fuelOnFor = mode => mode === 'race' || (mode === 'practice' ? !!cfg.fuelPractice : mode === 'quali' ? !!cfg.fuelQuali : false);
+  /** Kurze Info nach dem Tippen auf ein Icon (Touchgeräte haben keinen Tooltip, Tristan 24.12.) */
+  const info = (txt, ic) => window.Helpers.showToast?.(txt, { duration: 2500, icon: ic });
   function saveCfg () { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
   function readVoice () { try { return localStorage.getItem(VOICE_KEY) !== 'off'; } catch (e) { return true; } }
 
@@ -422,18 +426,17 @@
       ...(cfg.source === 'sim' || cuState === 'connected' ? [] : [cuState === 'connecting' ? 'Control Unit verbindet …' : 'Control Unit nicht verbunden'])
     ];
     const lapsField = cfg.mode === 'race'
-      ? `<label class="lc-field lc-field-laps">Runden<input type="number" inputmode="numeric" min="1" max="999" data-cfg="raceLaps" value="${cfg.raceLaps}"></label>`
+      ? `<label class="lc-field lc-field-laps" title="Runden"><span class="lc-lbl-long">Runden</span><span class="lc-lbl-short">Rd.</span><input type="number" inputmode="numeric" min="1" max="999" data-cfg="raceLaps" value="${cfg.raceLaps}"></label>`
       : cfg.mode === 'quali'
         ? `<label class="lc-field lc-field-laps">Quali-Runden je Fahrer<input type="number" inputmode="numeric" min="1" max="50" data-cfg="qualiLaps" value="${cfg.qualiLaps}"></label>`
         : '';
-    // Qualifying startet ebenfalls ohne Ampel (Tristan 2026-11-17)
+    // Rennen: Icons statt Text (Tristan 24.12.) – Zielflagge + Auswahl „Alle“/Zahl im Ziel, Schwarze Flagge = offene Strafen → DQ, Pfeil zur Linie = volle Distanz
+    const togIco = (key, ic, on, off) => `<button class="lc-btn lc-ico lc-optbtn ${cfg[key] ? 'on' : 'off'}" data-act="cfgToggle" data-key="${key}" aria-pressed="${!!cfg[key]}" title="${cfg[key] ? on : off}" aria-label="${cfg[key] ? on : off}" ${canEdit() ? '' : 'disabled'}>${window.Helpers.icon(ic)}</button>`;
     const raceOpts = cfg.mode === 'race' ? `
-      <label class="lc-field lc-field-end">Rennende<select data-cfg="finishCount">
-        <option value="0" ${!cfg.finishCount ? 'selected' : ''}>alle im Ziel</option>
-        ${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${cfg.finishCount === n ? 'selected' : ''}>${n} im Ziel</option>`).join('')}
-      </select></label></div>
-      <label class="lc-check"><input type="checkbox" data-cfg="dqOpen" ${cfg.dqOpen ? 'checked' : ''}> Offene Strafen bei Rennende: disqualifizieren</label>
-      <label class="lc-check"><input type="checkbox" data-cfg="fullDistance" ${cfg.fullDistance ? 'checked' : ''}> Alle fahren volle Distanz</label>` : '';
+      <button class="lc-btn lc-endbtn" data-act="finishCycle" title="Rennende: ${cfg.finishCount ? `wenn ${cfg.finishCount} Fahrer im Ziel ${cfg.finishCount === 1 ? 'ist' : 'sind'}` : 'wenn alle im Ziel sind'} – antippen zum Umschalten" aria-label="Rennende ${cfg.finishCount || 'alle'} im Ziel" ${canEdit() ? '' : 'disabled'}>${window.Helpers.icon('chequered')}<b>${cfg.finishCount || 'Alle'}</b></button></div>
+      <span class="lc-break" aria-hidden="true"></span>
+      ${togIco('fullDistance', 'to-line', 'Alle fahren volle Distanz: an', 'Alle fahren volle Distanz: aus (Überrundete beenden beim nächsten Zieldurchgang)')}
+      ${togIco('dqOpen', 'black-flag', 'Offene Strafen bei Rennende: disqualifizieren (an)', 'Offene Strafen bei Rennende: werden zur Zeit addiert (DQ aus)')}` : '';
     // Tanken im Training/Quali per Checkbox (Tristan 2026-11-19), im Rennen immer an
     const fuelKey = cfg.mode === 'practice' ? 'fuelPractice' : cfg.mode === 'quali' ? 'fuelQuali' : null;
     // Zapfsäulen-Icon wie in der Kopfzeile von Training/Quali statt Checkbox „Tank“ (Tristan 24.12.)
@@ -2030,7 +2033,7 @@
         assignSlot(ctrl, 'carId', id); sayPickedCar(ctrl); break;
       }
       case 'autoSetup': openAutoSetup(undefined, b.dataset.method || null); break;
-      case 'rotateCars': rotateCars(); break;
+      case 'rotateCars': rotateCars(); info('Rotiert: Jeder behält seinen Regler, die Autos rücken einen Regler weiter', 'refresh'); break;
       case 'next': nextRace(b.dataset.how); break;
       case 'src': cfg.source = b.dataset.src; saveCfg(); renderSetup(); break;
       case 'cuOn': cuHub()?.connect(); renderSetup(); break;
@@ -2056,9 +2059,21 @@
           window.SessionLog?.app(`Tanken ${session.fuelOn ? 'an' : 'aus'}`); saveSnap(true); shellKey = ''; renderLive();
         }
         break;
+      case 'finishCycle':   // Rennende durchschalten: Alle → 1 → … → 5 → Alle (Tristan 24.12.)
+        if (!session) { cfg.finishCount = ((cfg.finishCount || 0) + 1) % 6; saveCfg(); renderSetup(); info(cfg.finishCount ? `Rennende, wenn ${cfg.finishCount} Fahrer im Ziel ${cfg.finishCount === 1 ? 'ist' : 'sind'}` : 'Rennende, wenn alle im Ziel sind', 'flag'); }
+        break;
+      case 'cfgToggle': {   // Vorbereitung Rennen: Optionen als Icons
+        const k = b.dataset.key;
+        if (!session && (k === 'dqOpen' || k === 'fullDistance')) {
+          cfg[k] = !cfg[k]; saveCfg(); renderSetup();
+          info(k === 'dqOpen' ? (cfg.dqOpen ? 'An: offene Strafen bei Rennende führen zur Disqualifikation' : 'Aus: offene Strafen werden bei Rennende zur Zeit addiert')
+            : (cfg.fullDistance ? 'An: alle fahren die volle Distanz' : 'Aus: Überrundete beenden beim nächsten Zieldurchgang'), 'flag');
+        }
+        break;
+      }
       case 'fuelCfg': {   // Vorbereitung: Tanken für Training/Quali vormerken
         const k = cfg.mode === 'practice' ? 'fuelPractice' : cfg.mode === 'quali' ? 'fuelQuali' : null;
-        if (k && !session) { cfg[k] = !cfg[k]; saveCfg(); renderSetup(); }
+        if (k && !session) { cfg[k] = !cfg[k]; saveCfg(); renderSetup(); info(cfg[k] ? 'Tanken an: alle starten mit vollem Tank' : 'Tanken aus', 'fuel'); }
         break;
       }
       case 'cast': toggleBroadcast(); if (session) { shellKey = ''; renderLive(); } else renderSetup(); break;
