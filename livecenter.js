@@ -1428,7 +1428,7 @@
       <thead><tr>${head}</tr></thead>
       <tbody>${ordered.map(row).join('')}</tbody>
     </table></div>
-    <p class="lc-note">${race ? 'Zeit: Gesamtzeit des Siegers, sonst Abstand in Sekunden. Abstand: Runden zurück, als der Sieger ins Ziel kam. ' : ''}Ø ohne Boxenrunden; Runden mit Roter Flagge oder Fahrzeugwechsel zählen mit, die Zeit bei Rot selbst nicht.${race ? ' Strafen: Summe aller vergebenen Strafen, abzüglich Gutschriften.' : ''}${race && !Object.keys(qualiBests).length ? ' Quali-Zeiten gibt es, wenn das Rennen direkt aus dem Qualifying gestartet wurde.' : ''}</p>`;
+    <p class="lc-note">${race ? 'Zeit: Gesamtzeit des Siegers, sonst Abstand in Sekunden. Abstand: Runden zurück, als der Sieger ins Ziel kam. ' : ''}Ø nur aus sauberen Runden: ohne Boxenrunden und ohne Runden mit Roter Flagge oder Fahrzeugwechsel.${race ? ' Strafen: Summe aller vergebenen Strafen, abzüglich Gutschriften.' : ''}${race && !Object.keys(qualiBests).length ? ' Quali-Zeiten gibt es, wenn das Rennen direkt aus dem Qualifying gestartet wurde.' : ''}</p>`;
   }
 
   /**
@@ -1464,7 +1464,7 @@
       <thead><tr><th class="c">Pos</th><th class="l">Fahrer</th><th class="c">Auto</th><th>Beste</th><th>Abstand</th>${full ? '<th>Ø Runde</th><th>Runden</th>' : ''}</tr></thead>
       <tbody>${rows.map(row).join('')}</tbody>
     </table></div>
-    <p class="lc-note">Ergebnis des Qualifyings, aus dem das Rennen gestartet wurde. Die Reihenfolge war die Startaufstellung.${full ? ' Ø ohne Boxenrunden.' : ''}</p>`;
+    <p class="lc-note">Ergebnis des Qualifyings, aus dem das Rennen gestartet wurde. Die Reihenfolge war die Startaufstellung.${full ? ' Ø nur aus sauberen Runden (ohne Box und Rote Flagge).' : ''}</p>`;
   }
 
   /** Alle Runden aller Fahrer: Zeile je Runde, schnellste markiert, Boxenstopp markiert */

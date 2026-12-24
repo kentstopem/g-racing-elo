@@ -973,3 +973,15 @@ test('Ohne Freigabe-Meldung bleibt „Los“ der Start der Rennzeit', () => {
   assert.equal(s.goT, 6000);
   assert.equal(s.clocks(11000).race, 5000);
 });
+
+test('Ø Runde nur aus sauberen Runden: ohne Box- und Rote-Flagge-Runden (Tristan 24.12.)', () => {
+  const { s } = race(10);
+  s.handle({ type: 'released', t: 6000 });
+  lap(s, 1, 6500); lap(s, 1, 13500); lap(s, 1, 20500);          // zwei saubere Runden à 7 s
+  s.handle({ type: 'stop', t: 22000 }); s.resume(30000);
+  for (let i = 1; i <= 5; i++) s.handle({ type: 'lights', step: i, t: 30000 + i * 1000 });
+  s.handle({ type: 'go', t: 36000 }); s.handle({ type: 'released', t: 36000 });
+  lap(s, 1, 44000);                                             // Rot-Runde: 1,5 + 8 = 9,5 s → zählt nicht
+  lap(s, 1, 51000);                                             // wieder sauber
+  assert.equal(s.stats().avgMs[1], 7000);
+});
