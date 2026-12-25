@@ -428,7 +428,7 @@
     const lapsField = cfg.mode === 'race'
       ? `<label class="lc-field lc-field-laps" title="Runden"><span class="lc-lbl-long">Runden</span><span class="lc-lbl-short">Rd.</span><input type="number" inputmode="numeric" min="1" max="999" data-cfg="raceLaps" value="${cfg.raceLaps}"></label>`
       : cfg.mode === 'quali'
-        ? `<label class="lc-field lc-field-laps">Quali-Runden je Fahrer<input type="number" inputmode="numeric" min="1" max="50" data-cfg="qualiLaps" value="${cfg.qualiLaps}"></label>`
+        ? `<label class="lc-field lc-field-laps" title="Quali-Runden je Fahrer"><span class="lc-lbl-long">Runden</span><span class="lc-lbl-short">Rd.</span><input type="number" inputmode="numeric" min="1" max="50" data-cfg="qualiLaps" value="${cfg.qualiLaps}"></label>`
         : '';
     // Rennen: Icons statt Text (Tristan 24.12.) – Zielflagge + Auswahl „Alle“/Zahl im Ziel, Schwarze Flagge = offene Strafen → DQ, Pfeil zur Linie = volle Distanz
     const togIco = (key, ic, on, off) => `<button class="lc-btn lc-ico lc-optbtn ${cfg[key] ? 'on' : 'off'}" data-act="cfgToggle" data-key="${key}" aria-pressed="${!!cfg[key]}" title="${cfg[key] ? on : off}" aria-label="${cfg[key] ? on : off}" ${canEdit() ? '' : 'disabled'}>${window.Helpers.icon(ic)}</button>`;
