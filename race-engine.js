@@ -188,7 +188,7 @@
       const c = this.cars.get(Number(ctrl));
       if (!c || !(sec > 0)) return;
       c.penaltyMs += sec * 1000;
-      c.penaltyLog.push({ sec, reason });
+      c.penaltyLog.push({ sec, reason, lap: c.laps + 1 });   // lap: laufende Runde (Tab „Runden“, Tristan 26.12.)
       this.emit('penalty', { ctrl: c.ctrl, driverId: c.driverId, sec, reason, openSec: c.penaltyMs / 1000 });
     }
 
@@ -196,7 +196,7 @@
     clearPenalty (ctrl) {
       const c = this.cars.get(Number(ctrl));
       if (!c || !c.penaltyMs) return;
-      c.penaltyLog.push({ sec: -c.penaltyMs / 1000, reason: 'zurückgenommen' });
+      c.penaltyLog.push({ sec: -c.penaltyMs / 1000, reason: 'zurückgenommen', lap: c.laps + 1 });
       c.penaltyMs = 0;
       this.emit('change');
     }
@@ -211,7 +211,7 @@
       const ms = Math.min(c.penaltyMs, sec * 1000);
       c.penaltyMs -= ms;
       this.settlePenalty(c);
-      c.penaltyLog.push({ sec: -ms / 1000, reason: 'Gutschrift' });
+      c.penaltyLog.push({ sec: -ms / 1000, reason: 'Gutschrift', lap: c.laps + 1 });
       this.emit('penaltyCredit', { ctrl: c.ctrl, driverId: c.driverId, sec: ms / 1000, openSec: c.penaltyMs / 1000 });
       this.emit('change');
       return ms / 1000;

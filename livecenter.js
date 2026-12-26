@@ -1475,18 +1475,30 @@
   function lapsHtml (ordered, stats, fastestMs) {
     if (!stats.maxLaps) return '<p class="lc-note">Keine Runden gefahren.</p>';
     const rows = [];
+    // Strafen je Runde (nur neuere Rennen haben die Runde im Strafen-Protokoll): Summe je Fahrer und Runde
+    const pens = {};
+    for (const s of ordered) {
+      const log = session.cars.get(s.ctrl)?.penaltyLog || [];
+      for (const p of log) if (p.lap != null && p.sec) ((pens[s.ctrl] ??= {})[p.lap] = (pens[s.ctrl][p.lap] || 0) + p.sec);
+    }
+    const penMark = (ctrl, n) => {
+      const v = pens[ctrl]?.[n];
+      if (!v) return '';
+      const txt = `${v > 0 ? '+' : '−'}${String(Math.abs(Math.round(v * 10) / 10)).replace('.', ',')} s`;
+      return `<em class="lc-penmark${v < 0 ? ' credit' : ''}" title="${v > 0 ? 'Strafe' : 'Gutschrift'} in dieser Runde">${txt}</em>`;
+    };
     for (let n = 1; n <= stats.maxLaps; n++) {
       rows.push(`<tr><td class="c">${n}</td>${ordered.map(s => {
         const l = stats.laps[s.ctrl][n - 1];
-        if (!l) return '<td></td>';
+        if (!l) return `<td>${penMark(s.ctrl, n)}</td>`;
         const cls = [l.ms === fastestMs && !l.interrupted ? 'fl' : !l.interrupted && l.ms === s.best ? 'pb' : '', l.interrupted ? 'int' : ''].join(' ');
-        return `<td class="${cls}">${fmt(l.ms)}${l.pit ? '<em class="lc-pitmark" title="Boxenstopp">B</em>' : ''}</td>`;
+        return `<td class="${cls}">${fmt(l.ms)}${l.pit ? '<em class="lc-pitmark" title="Boxenstopp">B</em>' : ''}${penMark(s.ctrl, n)}</td>`;
       }).join('')}</tr>`);
     }
     return `<div class="lc-table-wrap lc-laps-wrap"><table class="lc-table lc-laps">
       <thead><tr><th>Rd.</th>${ordered.map(s => `<th style="${ctrlStyle(s.ctrl)}" class="lc-laps-head">${who(s.driverId)}</th>`).join('')}</tr></thead>
       <tbody>${rows.join('')}</tbody></table></div>
-      <p class="lc-legend"><span class="fl">lila</span> schnellste Runde des Events · <span class="pb">grün</span> beste Runde des Fahrers · <em class="lc-pitmark">B</em> Boxenstopp in dieser Runde · <span class="int">grau</span> unterbrochen</p>`;
+      <p class="lc-legend"><span class="fl">lila</span> schnellste Runde des Events · <span class="pb">grün</span> beste Runde des Fahrers · <em class="lc-pitmark">B</em> Boxenstopp in dieser Runde · <em class="lc-penmark">+10 s</em> Strafe in dieser Runde · <span class="int">grau</span> unterbrochen</p>`;
   }
 
   /** Statistik: Boxenstopps, Führungsrunden (Balken), Entwicklung der Position (Linien in Reglerfarbe) */

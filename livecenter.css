@@ -396,6 +396,8 @@ html.lc-open, html.lc-open body { overflow: hidden; }
 .lc-laps-wrap { max-height: 52vh; }
 .lc-laps td, .lc-laps th { padding: 6px 12px; }
 .lc-laps-head { border-top: 5px solid var(--cc); color: var(--lc-text) !important; text-transform: none !important; font-size: 15px !important; letter-spacing: 0 !important; }
+.lc-penmark { font-style: normal; display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: var(--lc-red); color: #fff; vertical-align: middle; white-space: nowrap; }
+.lc-penmark.credit { background: #3A7BD5; }
 .lc-pitmark { font-style: normal; display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: #FFC94D; color: #2B2000; vertical-align: middle; }
 .lc-legend { color: var(--lc-muted); font-size: 14px; }
 .lc-legend .fl { color: var(--lc-purple); font-weight: 700; } .lc-legend .pb { color: var(--lc-green); } .lc-legend .int { font-style: italic; }
