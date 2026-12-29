@@ -10,7 +10,7 @@
   },
   "1753131003655": {
    "name": "(26) Chevrolet Corvette C7 GT3-R",
-   "text": "Nummer 26"
+   "text": "Corvette"
   },
   "1753131022738": {
    "name": "(52) Ferrari 488 GTE AF Corse",
@@ -18,7 +18,7 @@
   },
   "1753219264079": {
    "name": "(98) Lamborghini Huracán GT3",
-   "text": "Nummer 98"
+   "text": "Huracan"
   },
   "1753220911326": {
    "name": "(07) BMW M4 DTM „Black Beast“",
@@ -29,8 +29,8 @@
    "text": "Nummer 46"
   },
   "1753223401074": {
-   "name": "(03) Mercedes AMG C 63 DTM „me“",
-   "text": "Nummer 3"
+   "name": "(03) Mercedes AMG C 63 DTM",
+   "text": "Silberpfeil"
   },
   "1753223438513": {
    "name": "(04) Mercedes AMG C 63 DTM „The Brit“",
@@ -38,7 +38,7 @@
   },
   "1753223458313": {
    "name": "(02) Porsche 911 GT3 Cup (992)",
-   "text": "Nummer 2"
+   "text": "Porsche Nr. 2"
   },
   "1753223512412": {
    "name": "(05) Audi RS5 DTM „Red Bull“",
@@ -65,8 +65,8 @@
    "text": "Toaster"
   },
   "1753972563759": {
-   "name": "(44) Porsche 911 GT3 RS „Die Orange“",
-   "text": "Orange"
+   "name": "(44) Porsche 911 GT3 RS",
+   "text": "Möhre"
   },
   "1753973019636": {
    "name": "Rover Mini Cooper S",
@@ -114,7 +114,7 @@
   },
   "1796998981584": {
    "name": "(25) Porsche 911 GT3 Cup",
-   "text": "Nummer 25"
+   "text": "Porsche Nr. 25"
   }
  },
  "drivers": {
@@ -257,6 +257,10 @@
   "1797958848264": {
    "name": "Bu",
    "text": "Buu"
+  },
+  "1798467183376": {
+   "name": "Albert",
+   "text": "Albert"
   }
  },
  "phrases": {
