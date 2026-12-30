@@ -193,7 +193,7 @@
     try {
       player.src = SILENT;
       const p = player.play();
-      if (p?.then) p.then(() => { unlocked = true; idleSoon(); }, () => {}); else { unlocked = true; idleSoon(); }
+      if (p?.then) p.then(() => { unlocked = true; }, () => {}); else unlocked = true;
     } catch (e) {}
   };
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { capture: true, passive: true }));
@@ -219,26 +219,28 @@
   };
   ['pointerdown', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, keepAwake, { capture: true, passive: true }));
 
-  // iPad (Tristan 30.12., neues iPad mit HDMI-Hub): Web-Audio geht in Bluefy nicht, also spielt das EINE
-  // <audio>-Element in den Pausen ein unhörbares 30-Hz-Brummen in Schleife. So bleiben iOS-Tonausgabe und
-  // HDMI wach und verschlucken nicht den Anfang jeder Ansage („agge“ statt „Rote Flagge“).
-  let idleUrl = null, idleTimer = null;
-  function idleSrc () {
-    if (idleUrl) return idleUrl;
+  // iPad (Tristan 30.12., HDMI zum TV): Der TV schläft in jeder Tonpause ein und verschluckt den Anfang
+  // („agge“ statt „Rote Flagge“). Web-Audio geht in Bluefy nicht, und ein Wechsel im Ansage-Player reißt
+  // den Ton ab. Darum spielt ein ZWEITES <audio>-Element ununterbrochen ein unhörbares 30-Hz-Brummen,
+  // parallel zu den Ansagen. Start beim ersten Tippen (iOS erlaubt Ton nur nach einer Berührung).
+  const hum = IOS ? new Audio() : null;
+  let humUrl = null;
+  function humSrc () {
+    if (humUrl) return humUrl;
     const n = SR, out = new Float32Array(n);   // 1 s, genau 30 Schwingungen → nahtlose Schleife
     for (let i = 0; i < n; i++) out[i] = 0.003 * Math.sin(2 * Math.PI * 30 * i / SR);
-    idleUrl = URL.createObjectURL(wav(out));
-    return idleUrl;
+    humUrl = URL.createObjectURL(wav(out));
+    return humUrl;
   }
-  function idle () {
-    if (!IOS || !unlocked || current) return;
+  function humOn () {
+    if (!hum || !hum.paused) return;
     try {
-      player.loop = true;
-      if (player.src !== idleSrc()) player.src = idleSrc();
-      const p = player.play(); if (p?.catch) p.catch(() => {});
+      hum.loop = true;
+      if (!hum.src) hum.src = humSrc();
+      const p = hum.play(); if (p?.catch) p.catch(() => {});
     } catch (e) {}
   }
-  function idleSoon () { clearTimeout(idleTimer); idleTimer = setTimeout(idle, 80); }
+  if (hum) ['pointerdown', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, humOn, { capture: true, passive: true }));
 
   // Countdown-Zahlen fertig geladen im Speicher, damit jede Zahl ohne Ladezeit startet
   const countUrl = new Map();   // Quelle → blob-URL
@@ -331,7 +333,6 @@
   function stop () {
     token++;
     if (current) { try { current.pause(); } catch (e) {} current.onended = current.onerror = null; current = null; }
-    idleSoon();
   }
 
   /** → 'ok' | 'unterbrochen' | Fehlertext */
@@ -339,8 +340,7 @@
     return new Promise(resolve => {
       if (my !== token) return resolve('unterbrochen');
       const a = player;
-      clearTimeout(idleTimer);
-      a.loop = false;
+      humOn();   // falls iOS das Brummen angehalten hat
       a.src = countUrl.get(src) || src;
       current = a;
       a.onended = () => resolve(my === token ? 'ok' : 'unterbrochen');
@@ -363,7 +363,7 @@
       let url = null;
       try { url = await joinedUrl(sources); } catch (e) { console.warn('Ansage zusammenfügen', e); }
       if (my !== token) return 'unterbrochen';
-      if (url) { const r = await playClip(url, my); if (my === token) { current = null; idleSoon(); } return r; }
+      if (url) { const r = await playClip(url, my); if (my === token) current = null; return r; }
     }
     // Countdown und Rückfall: Teile nacheinander über dasselbe Element
     let r = 'ok';
@@ -372,7 +372,7 @@
       const x = await playClip(a, my);
       if (x !== 'ok') r = x;
     }
-    if (my === token) { current = null; idleSoon(); }
+    if (my === token) current = null;
     return r;
   }
 
