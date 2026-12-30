@@ -312,12 +312,15 @@
 
   const joined = new Map();   // Einstellung + alle Quellen → Promise<blob-URL>
   function joinedUrl (sources) {
-    const cfg = cutCfg(), key = `${cfg.tail}|${cfg.gap}|${sources.join('\n')}`;
+    const cfg = cutCfg(), lead = leadMs(), key = `${cfg.tail}|${cfg.gap}|${lead}|${sources.join('\n')}`;
     let p = joined.get(key);
     if (!p) {
       p = Promise.all(sources.map(src => decoded(src, cfg))).then(list => {
-        const all = new Float32Array(list.reduce((a, x) => a + x.length, 0));
-        let o = 0;
+        // Vorlauf (Setup, nur dieses Gerät): unhörbares Brummen vorne, das ein HDMI-Hub beim Aufwachen verschlucken darf
+        const pre = Math.round(lead / 1000 * SR);
+        const all = new Float32Array(pre + list.reduce((a, x) => a + x.length, 0));
+        for (let i = 0; i < pre; i++) all[i] = 0.003 * Math.sin(2 * Math.PI * 30 * i / SR);
+        let o = pre;
         for (const x of list) { all.set(x, o); o += x.length; }
         return URL.createObjectURL(wav(all));
       });
@@ -359,7 +362,7 @@
     stop();
     const my = token;
     if (!sources.length) return 'kein Ton';
-    if (!countdown && decodeCtx()) {
+    if ((!countdown || leadMs() > 0) && decodeCtx()) {   // mit Vorlauf auch der Countdown
       let url = null;
       try { url = await joinedUrl(sources); } catch (e) { console.warn('Ansage zusammenfügen', e); }
       if (my !== token) return 'unterbrochen';
@@ -444,6 +447,21 @@
     return v;
   }
 
+  /** Ton-Vorlauf (ms), nur auf diesem Gerät: für Tonausgaben, die den Anfang verschlucken (iPad + HDMI-Hub, Tristan 30.12.) */
+  const LEAD_KEY = 'grp.voiceLeadMs';
+  function leadMs () {
+    let v = 0;
+    try { v = Number(localStorage.getItem(LEAD_KEY)) || 0; } catch (e) {}
+    return Math.max(0, Math.min(1500, Math.round(v)));
+  }
+  function setLeadMs (ms) {
+    const v = Math.max(0, Math.min(1500, Math.round(Number(ms) || 0)));
+    try { localStorage.setItem(LEAD_KEY, String(v)); } catch (e) {}
+    return v;
+  }
+  /** Wirksame Countdown-Verschiebung: Einstellung minus Vorlauf (der Vorlauf verzögert jede Zahl) */
+  const countOffset = () => countDelay() - leadMs();
+
   /** Alle festen Ansagen vorladen (landen im Offline-Cache des Service Workers). */
   async function preload () {
     const man = await loadManifest();
@@ -454,6 +472,6 @@
 
   window.Voice = {
     VOICES, PHRASES, NAME_POS, announce, RATE, voice, savedText, spokenText, listText, azureConfig, setAzureConfig, synthesize,
-    loadManifest, phraseSrc, nameSrc, carSrc, carNumber, carSpoken, say, sayCar, sayDriver, announceCar, playSources, stop, preload, trimTail, countDelay, setCountDelay
+    loadManifest, phraseSrc, nameSrc, carSrc, carNumber, carSpoken, say, sayCar, sayDriver, announceCar, playSources, stop, preload, trimTail, countDelay, setCountDelay, leadMs, setLeadMs, countOffset
   };
 })();

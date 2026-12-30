@@ -710,6 +710,7 @@
           <div class="form-group"><label for="voiceGap">Längste Pause im Satz (ms)</label><input id="voiceGap" type="number" min="0" max="2000" step="1" inputmode="numeric" value="${s.voiceGapMs}"><small class="muted">Längere Pausen, z. B. zwischen zwei Sätzen, werden darauf gekürzt. 0 = nicht kürzen</small></div>
           <div class="form-group" style="grid-column:1/-1"><label class="check-label"><input type="checkbox" id="voiceQueue" ${s.voiceQueue !== false ? 'checked' : ''}> Ansagen einreihen statt abschneiden</label><small class="muted">An: Ansagen kommen nacheinander (höchstens 4, die 5. schneidet ab). Aus: Neue Ansagen schneiden ab, Unwichtigeres entfällt. Countdown und rote Flagge unterbrechen immer.</small></div>
           <div class="form-group"><label for="countDelay">Countdown-Ansage verschieben (ms, nur dieses Gerät)</label><input id="countDelay" type="number" min="-800" max="1500" step="50" value="${window.Voice?.countDelay?.() ?? 0}"><small class="muted">Plus = später, Minus = früher. Mac: ca. 800</small></div>
+          <div class="form-group"><label for="voiceLead">Ton-Vorlauf (ms, nur dieses Gerät)</label><input id="voiceLead" type="number" min="0" max="1500" step="50" value="${window.Voice?.leadMs?.() ?? 0}"><small class="muted">Fehlt der Anfang jeder Ansage (z. B. HDMI-Hub), hier ca. 800 eintragen. Der Countdown wird automatisch ausgeglichen. 0 = aus</small></div>
         </div>
         <p class="muted edit-note" style="margin:-4px 0 12px;">Jede Stimme hat eigene Ansagen und eigene gesprochene Namen. Fehlt ein Name in der gewählten Stimme, wird er mit der anderen gesprochen. Für das Erzeugen von Fahrernamen im Fahrer-Dialog braucht dieses Gerät einen Azure-Speech-Schlüssel (Gratis-Tarif F0). Er wird nur auf diesem Gerät gespeichert.</p>
         <div class="race-meta-grid" style="grid-template-columns:2fr 1fr;">
@@ -803,6 +804,11 @@
       const v = window.Voice?.setCountDelay?.(e.target.value) ?? 0;
       e.target.value = v;
       showToast(`Countdown-Ansage auf diesem Gerät: ${v > 0 ? v + ' ms später' : v < 0 ? -v + ' ms früher' : 'unverändert'}`);
+    };
+    el.querySelector('#voiceLead').onchange = e => {
+      const v = window.Voice?.setLeadMs?.(e.target.value) ?? 0;
+      e.target.value = v;
+      showToast(v ? `Ton-Vorlauf auf diesem Gerät: ${v} ms` : 'Ton-Vorlauf aus');
     };
     el.querySelector('#voiceQueue').onchange = e => {
       const v = e.target.checked;

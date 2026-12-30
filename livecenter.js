@@ -1187,7 +1187,7 @@
   const queueMode = () => appData()?.raceSettings?.voiceQueue !== false;
   // Countdown-Ansage um die Geräte-Verzögerung aus dem Setup später (Mac schneller als iPad, Tristan 16.12.)
   function sayCount (type, key) {
-    const ms = window.Voice?.countDelay?.() || 0;
+    const ms = window.Voice?.countOffset?.() || 0;
     if (ms > 0) setTimeout(() => say(type, key), ms); else say(type, key);
   }
   function say (type, key, driverId, tries = 0, carId = null) {
@@ -1254,7 +1254,7 @@
         // Keine „5“: Die CU meldet die erste Lampe schon ~0,3 s nach START, die „4“ schnitt die „5“ immer ab (Tristan 23.12.)
         if (d.step > 1 && !countSaid.has(key)) sayCount(type, key);
         // Negativer Wert (Setup): die nächste Zahl bzw. „Los“ einen gemessenen Ampelschritt später, um den Wert vorgezogen
-        const off = window.Voice?.countDelay?.() || 0;
+        const off = window.Voice?.countOffset?.() || 0;
         if (off < 0 && d.step >= 1 && d.step <= 5) {
           const next = d.step === 5 ? 'count_go' : `count_${5 - d.step}`;
           countTimer = setTimeout(() => { countTimer = null; countSaid.add(next); say(next === 'count_go' ? 'go' : 'lights', next); }, Math.max(0, lightsGap + off));
