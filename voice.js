@@ -193,7 +193,7 @@
     try {
       player.src = SILENT;
       const p = player.play();
-      if (p?.then) p.then(() => { unlocked = true; }, () => {}); else unlocked = true;
+      if (p?.then) p.then(() => { unlocked = true; idleSoon(); }, () => {}); else { unlocked = true; idleSoon(); }
     } catch (e) {}
   };
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { capture: true, passive: true }));
@@ -218,6 +218,27 @@
     } catch (e) {}
   };
   ['pointerdown', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, keepAwake, { capture: true, passive: true }));
+
+  // iPad (Tristan 30.12., neues iPad mit HDMI-Hub): Web-Audio geht in Bluefy nicht, also spielt das EINE
+  // <audio>-Element in den Pausen ein unhörbares 30-Hz-Brummen in Schleife. So bleiben iOS-Tonausgabe und
+  // HDMI wach und verschlucken nicht den Anfang jeder Ansage („agge“ statt „Rote Flagge“).
+  let idleUrl = null, idleTimer = null;
+  function idleSrc () {
+    if (idleUrl) return idleUrl;
+    const n = SR, out = new Float32Array(n);   // 1 s, genau 30 Schwingungen → nahtlose Schleife
+    for (let i = 0; i < n; i++) out[i] = 0.003 * Math.sin(2 * Math.PI * 30 * i / SR);
+    idleUrl = URL.createObjectURL(wav(out));
+    return idleUrl;
+  }
+  function idle () {
+    if (!IOS || !unlocked || current) return;
+    try {
+      player.loop = true;
+      if (player.src !== idleSrc()) player.src = idleSrc();
+      const p = player.play(); if (p?.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+  function idleSoon () { clearTimeout(idleTimer); idleTimer = setTimeout(idle, 80); }
 
   // Countdown-Zahlen fertig geladen im Speicher, damit jede Zahl ohne Ladezeit startet
   const countUrl = new Map();   // Quelle → blob-URL
@@ -310,6 +331,7 @@
   function stop () {
     token++;
     if (current) { try { current.pause(); } catch (e) {} current.onended = current.onerror = null; current = null; }
+    idleSoon();
   }
 
   /** → 'ok' | 'unterbrochen' | Fehlertext */
@@ -317,6 +339,8 @@
     return new Promise(resolve => {
       if (my !== token) return resolve('unterbrochen');
       const a = player;
+      clearTimeout(idleTimer);
+      a.loop = false;
       a.src = countUrl.get(src) || src;
       current = a;
       a.onended = () => resolve(my === token ? 'ok' : 'unterbrochen');
@@ -339,7 +363,7 @@
       let url = null;
       try { url = await joinedUrl(sources); } catch (e) { console.warn('Ansage zusammenfügen', e); }
       if (my !== token) return 'unterbrochen';
-      if (url) { const r = await playClip(url, my); if (my === token) current = null; return r; }
+      if (url) { const r = await playClip(url, my); if (my === token) { current = null; idleSoon(); } return r; }
     }
     // Countdown und Rückfall: Teile nacheinander über dasselbe Element
     let r = 'ok';
@@ -348,7 +372,7 @@
       const x = await playClip(a, my);
       if (x !== 'ok') r = x;
     }
-    if (my === token) current = null;
+    if (my === token) { current = null; idleSoon(); }
     return r;
   }
 
